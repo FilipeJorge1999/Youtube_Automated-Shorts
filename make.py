@@ -39,7 +39,9 @@ Responde só JSON: {{"topic": str, "title": str, "description": "2 frases de gan
 "tags": [5 palavras-chave], "sentences": [7 frases], "headlines": [7 textos curtos de 2-5 palavras para o ecrã, um por frase]}}"""
     sc = json.loads(gemini(TEXT_MODEL, {"contents": [{"parts": [{"text": prompt}]}],
                                         "generationConfig": {"responseMimeType": "application/json"}})["text"])
-    assert len(sc["sentences"]) == len(sc["headlines"]) >= 3, sc  # model output is untrusted
+    # model output is untrusted; check everything used later so nothing can crash after the YouTube upload
+    assert all(isinstance(sc.get(k), str) and sc[k] for k in ("topic", "title", "description")), sc
+    assert isinstance(sc.get("tags"), list) and len(sc["sentences"]) == len(sc["headlines"]) >= 3, sc
     sc["title"] = sc["title"][:100]
     return sc
 
@@ -50,36 +52,43 @@ def pcm_from_file(path):
     return np.frombuffer(raw, np.int16)
 
 
-def tts(s, text):
-    try:
-        part = gemini(TTS_MODEL, {
-            "contents": [{"parts": [{"text": f"{s['voice_style']}\nLê exatamente isto: {text}"}]}],
-            "generationConfig": {"responseModalities": ["AUDIO"],
-                                 "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": s["voice"]}}}}})
-        a, engine = np.frombuffer(base64.b64decode(part["inlineData"]["data"]), np.int16), "gemini"  # 24 kHz s16 mono
-    except Exception as e:  # free offline fallback so a run never dies on TTS quota
-        print("Gemini TTS failed, using Piper:", e)
-        vdir, wav = OUT / "voices", OUT / "piper.wav"
-        if not (vdir / f"{s['piper_voice']}.onnx").exists():
-            subprocess.run(["python", "-m", "piper.download_voices", "--download-dir", vdir, s["piper_voice"]], check=True)
-        subprocess.run(["python", "-m", "piper", "-m", vdir / f"{s['piper_voice']}.onnx", "-f", wav, "--", text], check=True)
-        a, engine = pcm_from_file(wav), "piper"
+def trim(a):
     loud = np.flatnonzero(np.abs(a) > 600)  # trim leading/trailing silence
-    return (a[loud[0]:loud[-1] + 1] if len(loud) else a), engine
+    return a[loud[0]:loud[-1] + 1] if len(loud) else a
+
+
+def gemini_tts(s, text):
+    part = gemini(TTS_MODEL, {
+        "contents": [{"parts": [{"text": f"{s['voice_style']}\nLê exatamente isto: {text}"}]}],
+        "generationConfig": {"responseModalities": ["AUDIO"],
+                             "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": s["voice"]}}}}})
+    return trim(np.frombuffer(base64.b64decode(part["inlineData"]["data"]), np.int16))  # 24 kHz s16 mono
+
+
+def piper_tts(s, text):
+    vdir, wav = OUT / "voices", OUT / "piper.wav"
+    if not (vdir / f"{s['piper_voice']}.onnx").exists():
+        subprocess.run(["python", "-m", "piper.download_voices", "--download-dir", vdir, s["piper_voice"]], check=True)
+    subprocess.run(["python", "-m", "piper", "-m", vdir / f"{s['piper_voice']}.onnx", "-f", wav, "--", text], check=True)
+    return trim(pcm_from_file(wav))
 
 
 # ---------- audio ----------
 def build_voice(s, sentences):
     """Returns voice track, [(start,end)] seconds per sentence, tts engine used."""
-    parts, spans, t, engines = [np.zeros(SR // 2, np.int16)], [], 0.5, set()
-    for x in sentences:
-        a, eng = tts(s, x)
-        engines.add(eng)
+    engine = s.get("tts", "gemini")
+    try:
+        clips = [(gemini_tts if engine == "gemini" else piper_tts)(s, x) for x in sentences]
+    except Exception as e:  # one voice per video: if Gemini fails anywhere, re-voice everything with free offline Piper
+        print("Gemini TTS failed, using Piper for the whole video:", e)
+        clips, engine = [piper_tts(s, x) for x in sentences], "piper"
+    parts, spans, t = [np.zeros(SR // 2, np.int16)], [], 0.5
+    for a in clips:
         spans.append((t, t + len(a) / SR))
         parts += [a, np.zeros(int(SR * 0.3), np.int16)]
         t += len(a) / SR + 0.3
     parts.append(np.zeros(int(SR * 1.5), np.int16))
-    return np.concatenate(parts), spans, "+".join(sorted(engines))
+    return np.concatenate(parts), spans, engine
 
 
 def music(seconds):
