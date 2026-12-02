@@ -1,0 +1,33 @@
+name: publish
+on:
+  schedule:
+    - cron: "17 19 */2 * *"  # every 2 days, 19:17 UTC (evening in PT). Day-of-month based: 31st->1st runs back to back.
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency: publish
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg fonts-inter
+      - run: pip install -r requirements.txt
+      - run: python make.py
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+          DRIVE_FOLDER_ID: ${{ vars.DRIVE_FOLDER_ID }}
+          DRIVE_INBOX_ID: ${{ vars.DRIVE_INBOX_ID }}
+      - name: save log and plan
+        run: |
+          git config user.name "youtube-agent"
+          git config user.email "youtube-agent@users.noreply.github.com"
+          git add log.json plan.json
+          git commit -m "episode $(date -u +%F)" || exit 0
+          git push

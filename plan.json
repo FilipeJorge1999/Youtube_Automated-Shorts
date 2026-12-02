@@ -1,0 +1,39 @@
+{
+  "notes": "Edited by the weekly Claude review (see REVIEW.md). make.py reads it every run.",
+  "series": [
+    {
+      "id": "e-se",
+      "active": true,
+      "weight": 1,
+      "language": "pt-PT",
+      "brand": "E SE...?",
+      "color": "#FFCC33",
+      "bg": [
+        "#0b1030",
+        "#2a0f4a"
+      ],
+      "first_episode": 6,
+      "voice": "Charon",
+      "voice_style": "Narrador entusiasmado, ritmo rápido, sotaque de Portugal (Lisboa), nunca brasileiro.",
+      "style": "Série 'E se...?' em português europeu (usa 'tu', nunca 'você'). 7 frases curtas, ~450-500 caracteres no total (~35 s). Frase 1: gancho 'E se ...?'. Frases 2-6: um facto verdadeiro e surpreendente cada, com números. Frase 7: pergunta para os comentários + 'Comenta, e subscreve para o episódio {next}.' Sem exageros falsos.",
+      "title_rule": "'E se ...? ' + 2 emojis + ' #shorts', máximo 40 caracteres antes de #shorts, palavra-chave do tema primeiro.",
+      "hashtags": [
+        "#ese",
+        "#whatif",
+        "#curiosidades"
+      ],
+      "description_footer": "Comenta 👇 Subscreve para o EP. {next}!",
+      "piper_voice": "pt_PT-tugão-medium"
+    }
+  ],
+  "queue": {
+    "e-se": [
+      "E se a internet desligasse durante uma semana?",
+      "E se um asteroide caísse no Atlântico?",
+      "E se o oxigénio duplicasse?",
+      "E se a gravidade fosse metade?"
+    ]
+  },
+  "hook_experiment": "Começa com a pergunta 'E se...?'.",
+  "roi": []
+}

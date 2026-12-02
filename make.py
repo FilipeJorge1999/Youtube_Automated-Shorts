@@ -1,0 +1,352 @@
+#!/usr/bin/env python3
+"""One run of the agent: stats -> Drive inbox -> pick series/topic -> script -> voice -> video -> YouTube -> Drive -> log.
+
+Runs every 2 days in GitHub Actions. Without Google OAuth env vars it only renders out/<file>.mp4 (local test).
+"""
+import base64, datetime, json, os, pathlib, random, subprocess, time
+import numpy as np, requests
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+ROOT = pathlib.Path(__file__).resolve().parent
+OUT = ROOT / "out"
+W, H, FPS, SR = 1080, 1920, 30, 24000
+GEM = "https://generativelanguage.googleapis.com/v1beta/models/"
+FONT = os.environ.get("FONT", "/usr/share/fonts/opentype/inter/Inter-Black.otf")
+TEXT_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+TTS_MODEL = os.environ.get("GEMINI_TTS_MODEL", "gemini-2.5-flash-preview-tts")
+
+
+# ---------- Gemini (free tier) ----------
+def gemini(model, body):
+    for i in range(6):
+        r = requests.post(GEM + model + ":generateContent", json=body, timeout=300,
+                          headers={"x-goog-api-key": os.environ.get("GEMINI_API_KEY", "proxy")})
+        if r.status_code not in (429, 500, 503):
+            break
+        time.sleep(20 * (i + 1))  # free tier rate limits: back off, don't fail
+    r.raise_for_status()
+    return r.json()["candidates"][0]["content"]["parts"][0]
+
+
+def write_script(s, topic, ep, past, hook):
+    # shortcut: no live fact-checking (Gemini search grounding can't be combined with JSON output); add a grounded verify pass if a wrong fact ever ships.
+    prompt = f"""Escreve o episódio {ep} de uma série de YouTube Shorts.
+Regras da série: {s['style'].replace('{next}', str(ep + 1))}
+Experiência de gancho atual: {hook}
+Tema: {topic or 'escolhe tu um tema novo, muito viral, diferente destes já feitos: ' + '; '.join(past[-30:])}
+Usa só factos bem estabelecidos. Título: {s['title_rule']}
+Responde só JSON: {{"topic": str, "title": str, "description": "2 frases de gancho (as primeiras 125 letras contam)",
+"tags": [5 palavras-chave], "sentences": [7 frases], "headlines": [7 textos curtos de 2-5 palavras para o ecrã, um por frase]}}"""
+    sc = json.loads(gemini(TEXT_MODEL, {"contents": [{"parts": [{"text": prompt}]}],
+                                        "generationConfig": {"responseMimeType": "application/json"}})["text"])
+    assert len(sc["sentences"]) == len(sc["headlines"]) >= 3, sc  # model output is untrusted
+    sc["title"] = sc["title"][:100]
+    return sc
+
+
+def pcm_from_file(path):
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-ar", str(SR), "-ac", "1", "-f", "s16le", "-"],
+                         capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.int16)
+
+
+def tts(s, text):
+    try:
+        part = gemini(TTS_MODEL, {
+            "contents": [{"parts": [{"text": f"{s['voice_style']}\nLê exatamente isto: {text}"}]}],
+            "generationConfig": {"responseModalities": ["AUDIO"],
+                                 "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": s["voice"]}}}}})
+        a, engine = np.frombuffer(base64.b64decode(part["inlineData"]["data"]), np.int16), "gemini"  # 24 kHz s16 mono
+    except Exception as e:  # free offline fallback so a run never dies on TTS quota
+        print("Gemini TTS failed, using Piper:", e)
+        vdir, wav = OUT / "voices", OUT / "piper.wav"
+        if not (vdir / f"{s['piper_voice']}.onnx").exists():
+            subprocess.run(["python", "-m", "piper.download_voices", "--download-dir", vdir, s["piper_voice"]], check=True)
+        subprocess.run(["python", "-m", "piper", "-m", vdir / f"{s['piper_voice']}.onnx", "-f", wav, "--", text], check=True)
+        a, engine = pcm_from_file(wav), "piper"
+    loud = np.flatnonzero(np.abs(a) > 600)  # trim leading/trailing silence
+    return (a[loud[0]:loud[-1] + 1] if len(loud) else a), engine
+
+
+# ---------- audio ----------
+def build_voice(s, sentences):
+    """Returns voice track, [(start,end)] seconds per sentence, tts engine used."""
+    parts, spans, t, engines = [np.zeros(SR // 2, np.int16)], [], 0.5, set()
+    for x in sentences:
+        a, eng = tts(s, x)
+        engines.add(eng)
+        spans.append((t, t + len(a) / SR))
+        parts += [a, np.zeros(int(SR * 0.3), np.int16)]
+        t += len(a) / SR + 0.3
+    parts.append(np.zeros(int(SR * 1.5), np.int16))
+    return np.concatenate(parts), spans, "+".join(sorted(engines))
+
+
+def music(seconds):
+    """Original pad Am-F-C-G at 96 bpm + soft kick, nothing copyrighted."""
+    n = int(seconds * SR)
+    t = np.arange(n) / SR
+    out = np.zeros(n)
+    chord_len = 4 * 60 / 96
+    for i, root in enumerate([220.0, 174.61, 261.63, 196.0] * int(seconds / chord_len / 4 + 1)):
+        a, b = int(i * chord_len * SR), min(n, int((i + 1) * chord_len * SR))
+        if a >= n:
+            break
+        tt = t[a:b] - t[a]
+        env = np.minimum(1, tt / 0.6) * np.minimum(1, (chord_len - tt) / 0.6)
+        out[a:b] += env * sum(np.sin(2 * np.pi * root * r * tt) for r in (1, 1.26, 1.5, 0.5)) / 4
+    beat = (t % (60 / 96))
+    out += 0.6 * np.sin(2 * np.pi * 55 * beat) * np.exp(-beat * 18)
+    return (out / np.abs(out).max() * 20000).astype(np.int16)
+
+
+# ---------- video ----------
+def hexrgb(h):
+    return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def font(size):
+    return ImageFont.truetype(FONT, size)
+
+
+def text_img(text, size, color, width=960, stroke=8):
+    f, words, lines = font(size), text.split(), [""]
+    for w in words:  # greedy wrap
+        cand = (lines[-1] + " " + w).strip()
+        if f.getlength(cand) > width and lines[-1]:
+            lines.append(w)
+        else:
+            lines[-1] = cand
+    lh = int(size * 1.15)
+    img = Image.new("RGBA", (width + 2 * stroke + 40, lh * len(lines) + 2 * stroke + 40))
+    d = ImageDraw.Draw(img)
+    for i, ln in enumerate(lines):
+        d.text((img.width // 2, 20 + stroke + i * lh), ln, font=f, fill=color, anchor="ma",
+               stroke_width=stroke, stroke_fill=(10, 10, 25))
+    shadow = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    shadow.putalpha(img.getchannel("A").filter(ImageFilter.GaussianBlur(10)).point(lambda v: v * 0.6))
+    shadow.alpha_composite(img)
+    return shadow
+
+
+def background(s, seed):
+    rng = np.random.default_rng(seed)
+    a, b = np.array(hexrgb(s["bg"][0])), np.array(hexrgb(s["bg"][1]))
+    y = np.linspace(0, 1, int(H * 1.1))[:, None, None]
+    img = np.broadcast_to(a * (1 - y) + b * y, (int(H * 1.1), int(W * 1.1), 3)).copy()
+    cy, cx = rng.uniform(0.25, 0.75) * img.shape[0], rng.uniform(0.2, 0.8) * img.shape[1]
+    yy, xx = np.ogrid[:img.shape[0], :img.shape[1]]
+    glow = np.exp(-((yy - cy) ** 2 + (xx - cx) ** 2) / (2 * 380 ** 2))[..., None]
+    img += glow * np.array(hexrgb(s["color"])) * 0.35
+    for _ in range(260):  # stars
+        y0, x0 = rng.integers(0, img.shape[0] - 3), rng.integers(0, img.shape[1] - 3)
+        img[y0:y0 + 3, x0:x0 + 3] = rng.uniform(150, 255)
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
+def caption_chunks(sentence, start, end):
+    words = sentence.split()
+    chunks, cur = [], []
+    for w in words:
+        cur.append(w)
+        if len(cur) == 3 or w[-1] in ",.?!:;":
+            chunks.append(" ".join(cur)); cur = []
+    if cur:
+        chunks.append(" ".join(cur))
+    total, t, out = sum(len(c) for c in chunks), start, []
+    for c in chunks:
+        d = (end - start) * len(c) / total
+        out.append((t, t + d, c)); t += d
+    return out
+
+
+def render(s, sc, ep, voice, spans, path):
+    dur = len(voice) / SR
+    OUT.mkdir(exist_ok=True)
+    (OUT / "voice.raw").write_bytes(voice.tobytes())
+    m = pcm_from_file(drive_music) if (drive_music := next(OUT.glob("music*.mp3"), None)) else music(dur)
+    (OUT / "music.raw").write_bytes(np.resize(m, len(voice)).tobytes())
+    starts = [0] + [a for a, _ in spans[1:]] + [dur]
+    color = hexrgb(s["color"])
+    bgs = [background(s, ep * 10 + i) for i in range(len(spans))]
+    heads = []
+    for i, h in enumerate(sc["headlines"]):
+        im = text_img(h.upper(), 104 if i else 112, color if (i == 0 or any(c.isdigit() for c in h)) else (255, 255, 255))
+        if i == 0:
+            ep_img = text_img(f"EP. {ep}", 56, color, stroke=5)
+            both = Image.new("RGBA", (max(im.width, ep_img.width), im.height + ep_img.height))
+            both.alpha_composite(ep_img, ((both.width - ep_img.width) // 2, 0))
+            both.alpha_composite(im, ((both.width - im.width) // 2, ep_img.height))
+            im = both
+        heads.append(im)
+    caps = [c for (a, b), x in zip(spans, sc["sentences"]) for c in caption_chunks(x, a, b)]
+    cap_cache = {}
+    pill = Image.new("RGBA", (W, 200))
+    d = ImageDraw.Draw(pill)
+    f = font(48)
+    bw = int(f.getlength(s["brand"])) + 60
+    d.rounded_rectangle((60, 120, 60 + bw, 200), 40, fill=(10, 10, 25, 200), outline=color, width=5)
+    d.text((90, 160), s["brand"], font=f, fill=color, anchor="lm")
+    shade = Image.new("RGBA", (W, H))
+    shade.putalpha(Image.fromarray((np.linspace(0, 170, H)[:, None] * np.ones((1, W))).astype(np.uint8)))
+
+    cmd = ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
+           "-f", "s16le", "-ar", str(SR), "-ac", "1", "-i", OUT / "voice.raw",
+           "-f", "s16le", "-ar", str(SR), "-ac", "1", "-i", OUT / "music.raw",
+           "-filter_complex", "[2]volume=0.18[m];[1][m]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-15:TP=-1.5[a]",
+           "-map", "0:v", "-map", "[a]", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
+           "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-shortest", path]
+    p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    for k in range(int(dur * FPS)):
+        t = k / FPS
+        i = max(j for j in range(len(spans)) if starts[j] <= t)
+        local = (t - starts[i]) / max(0.1, starts[i + 1] - starts[i])
+        bg = bgs[i]
+        z = 1.0 + 0.08 * local + (0.04 if local > 0.5 else 0)  # slow zoom + mid-scene punch (keeps a visual change every ~3 s)
+        cw, ch = int(bg.width / z / 1.1), int(bg.height / z / 1.1)
+        frame = bg.crop(((bg.width - cw) // 2, (bg.height - ch) // 2, (bg.width + cw) // 2, (bg.height + ch) // 2)).resize((W, H)).convert("RGBA")
+        frame.alpha_composite(shade)
+        frame.alpha_composite(pill)
+        hd = heads[i]
+        pop = min(1, (t - starts[i]) / 0.3)
+        sc_ = 0.85 + 0.15 * (1 + 2.7 * (pop - 1) ** 3 + 1.7 * (pop - 1) ** 2)  # back-out ease
+        hd2 = hd.resize((max(1, int(hd.width * sc_)), max(1, int(hd.height * sc_))))
+        hd2.putalpha(hd2.getchannel("A").point(lambda v: v * pop))
+        frame.alpha_composite(hd2, ((W - hd2.width) // 2, (520 if i == 0 else 420) - hd2.height // 2 + 200))
+        cap = next((c for c in caps if c[0] <= t < c[1]), None)
+        if cap:
+            if cap[2] not in cap_cache:
+                ti = text_img(cap[2].upper(), 76, (255, 255, 255), width=900, stroke=5)
+                box = Image.new("RGBA", (ti.width + 20, ti.height))
+                ImageDraw.Draw(box).rounded_rectangle((0, 10, box.width, box.height - 10), 30, fill=(10, 10, 25, 170))
+                box.alpha_composite(ti, (10, 0))
+                cap_cache[cap[2]] = box
+            b = cap_cache[cap[2]]
+            frame.alpha_composite(b, ((W - b.width) // 2, 1470 - b.height // 2))
+        p.stdin.write(frame.convert("RGB").tobytes())
+    p.stdin.close()
+    assert p.wait() == 0, "ffmpeg failed"
+
+
+# ---------- Google (YouTube + Drive), OAuth refresh token ----------
+def google_token():
+    if not os.environ.get("GOOGLE_REFRESH_TOKEN"):
+        return None
+    r = requests.post("https://oauth2.googleapis.com/token", data={
+        "client_id": os.environ["GOOGLE_CLIENT_ID"], "client_secret": os.environ["GOOGLE_CLIENT_SECRET"],
+        "refresh_token": os.environ["GOOGLE_REFRESH_TOKEN"], "grant_type": "refresh_token"}, timeout=60)
+    r.raise_for_status()
+    return r.json()["access_token"]
+
+
+def resumable(url, tok, meta, path):
+    r = requests.post(url, json=meta, timeout=60, headers={
+        "Authorization": f"Bearer {tok}", "X-Upload-Content-Type": "video/mp4",
+        "X-Upload-Content-Length": str(path.stat().st_size)})
+    r.raise_for_status()
+    with open(path, "rb") as f:
+        r = requests.put(r.headers["Location"], data=f, headers={"Content-Type": "video/mp4"}, timeout=1800)
+    r.raise_for_status()
+    return r.json()
+
+
+def youtube_upload(tok, s, sc, ep, path):
+    tags = (s["hashtags"] + ["#" + t.replace(" ", "") for t in sc["tags"][:2]])[:5]
+    desc = f"{sc['description']}\n\n{s['description_footer'].replace('{next}', str(ep + 1))}\n\n{' '.join(tags)}"
+    v = resumable("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status", tok, {
+        "snippet": {"title": sc["title"], "description": desc, "tags": sc["tags"], "categoryId": "27",
+                    "defaultLanguage": s["language"], "defaultAudioLanguage": s["language"]},
+        "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False,
+                   "containsSyntheticMedia": s.get("ai_disclosure", False)}}, path)
+    # Unaudited API projects get forced to private by YouTube; record what we actually got.
+    return v["id"], v["status"]["privacyStatus"]
+
+
+def drive_upload(tok, path):
+    meta = {"name": path.name}
+    if os.environ.get("DRIVE_FOLDER_ID"):
+        meta["parents"] = [os.environ["DRIVE_FOLDER_ID"]]
+    return resumable("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable", tok, meta, path)["id"]
+
+
+def drive_inbox(tok, plan):
+    """Downloads from the Drive inbox folder: .txt = topic ideas (for the weekly review), .mp3 = background music."""
+    folder = os.environ.get("DRIVE_INBOX_ID")
+    if not folder:
+        return
+    h = {"Authorization": f"Bearer {tok}"}
+    files = requests.get("https://www.googleapis.com/drive/v3/files", headers=h, timeout=60, params={
+        "q": f"'{folder}' in parents and trashed=false", "fields": "files(id,name)"}).json().get("files", [])
+    seen = plan.setdefault("drive_seen", [])
+    for f in files:
+        get = lambda: requests.get(f"https://www.googleapis.com/drive/v3/files/{f['id']}?alt=media", headers=h, timeout=300)
+        if f["name"].lower().endswith(".mp3"):
+            (OUT / f"music-{f['id']}.mp3").write_bytes(get().content)
+        elif f["name"].lower().endswith(".txt") and f["id"] not in seen:
+            plan.setdefault("inbox_ideas", []).extend(l.strip() for l in get().text.splitlines() if l.strip())
+            seen.append(f["id"])
+
+
+def refresh_stats(tok, log):
+    ids = [e["youtube_id"] for e in log if e.get("youtube_id")][-50:]
+    if not ids:
+        return
+    h = {"Authorization": f"Bearer {tok}"}
+    for v in requests.get("https://www.googleapis.com/youtube/v3/videos", headers=h, timeout=60, params={
+            "part": "statistics,status", "id": ",".join(ids)}).json().get("items", []):
+        e = next(e for e in log if e.get("youtube_id") == v["id"])
+        e["stats"] = {k: int(x) for k, x in v["statistics"].items() if x.isdigit()}
+        e["privacy"] = v["status"]["privacyStatus"]
+    try:  # retention = best signal for hook quality; optional
+        r = requests.get("https://youtubeanalytics.googleapis.com/v2/reports", headers=h, timeout=60, params={
+            "ids": "channel==MINE", "startDate": "2020-01-01", "endDate": datetime.date.today().isoformat(),
+            "metrics": "averageViewPercentage,averageViewDuration,subscribersGained", "dimensions": "video",
+            "filters": "video==" + ",".join(ids)}).json()
+        for vid, pct, avd, subs in r.get("rows", []):
+            next(e for e in log if e.get("youtube_id") == vid)["stats"].update(avg_view_pct=pct, avg_view_s=avd, subs=subs)
+    except Exception as e:
+        print("analytics skipped:", e)
+
+
+# ---------- main ----------
+def main():
+    plan = json.loads((ROOT / "plan.json").read_text())
+    log_path = ROOT / "log.json"
+    log = json.loads(log_path.read_text()) if log_path.exists() else []
+    OUT.mkdir(exist_ok=True)
+    tok = google_token()
+    if tok:
+        refresh_stats(tok, log)
+        drive_inbox(tok, plan)
+    active = [s for s in plan["series"] if s.get("active")]
+    s = random.choices(active, [x["weight"] for x in active])[0]
+    ep = s["first_episode"] + sum(e["series"] == s["id"] for e in log)
+    queue = plan["queue"].setdefault(s["id"], [])
+    topic = queue[0] if queue else None
+    sc = write_script(s, topic, ep, [e["title"] for e in log if e["series"] == s["id"]], plan.get("hook_experiment", ""))
+    voice, spans, engine = build_voice(s, sc["sentences"])
+    path = OUT / f"{s['id']}-ep{ep}.mp4"
+    render(s, sc, ep, voice, spans, path)
+    print("rendered", path, f"{len(voice) / SR:.1f}s")
+    if not tok:
+        print("No GOOGLE_REFRESH_TOKEN: local test only, nothing uploaded or logged.")
+        return
+    vid, privacy = youtube_upload(tok, s, sc, ep, path)
+    entry = {"date": datetime.datetime.now(datetime.UTC).isoformat(timespec="minutes"), "series": s["id"], "ep": ep,
+             "language": s["language"], "title": sc["title"], "topic": sc["topic"], "hook": sc["sentences"][0],
+             "hook_experiment": plan.get("hook_experiment", ""), "tts": engine, "seconds": round(len(voice) / SR, 1),
+             "youtube_id": vid, "privacy": privacy, "url": f"https://youtube.com/shorts/{vid}"}
+    try:
+        entry["drive_id"] = drive_upload(tok, path)
+    except Exception as e:  # the video is already on YouTube; don't lose the log entry over the archive copy
+        print("Drive archive failed:", e)
+    if topic:
+        queue.remove(topic)
+    log.append(entry)
+    log_path.write_text(json.dumps(log, ensure_ascii=False, indent=1))
+    (ROOT / "plan.json").write_text(json.dumps(plan, ensure_ascii=False, indent=2))
+    print(json.dumps(entry, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
