@@ -16,7 +16,7 @@ Drive: cada MP4 é arquivado em `DRIVE_FOLDER_ID`. Na pasta `DRIVE_INBOX_ID` pod
 2. **Projeto Google Cloud** (https://console.cloud.google.com): ativa *YouTube Data API v3*, *YouTube Analytics API* e *Google Drive API*.
    - Ecrã de consentimento OAuth: tipo *External*, depois **Publish app → In production**. Em modo *Testing* o token expira ao fim de 7 dias.
    - Credentials → OAuth client ID → tipo **Desktop app**. Guarda o ID e o secret.
-3. No teu computador: `python auth.py CLIENT_ID CLIENT_SECRET`. Entra com a conta do canal (vasco Nabo) e copia o `GOOGLE_REFRESH_TOKEN`.
+3. No Google Cloud Shell (https://shell.cloud.google.com, sem instalar nada): `python3 auth.py CLIENT_ID CLIENT_SECRET`. Entra com a conta do canal (vasco Nabo) e copia o `GOOGLE_REFRESH_TOKEN`.
 4. **Auditoria YouTube** (obrigatória para vídeos públicos): https://support.google.com/youtube/contact/yt_api_form. Até ser aprovada, o YouTube força os uploads feitos pela API a ficarem **privados**, e não há forma de contornar isto.
 5. No repositório GitHub → Settings → Secrets and variables → Actions:
    - Secrets: `GEMINI_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`
