@@ -20,9 +20,9 @@ def ranked_models(names, tts):
     """Gemini flash models of the kind, best first; Google retires names, so rank what exists today."""
     def key(n):
         v = re.search(r"gemini-(\d+(?:\.\d+)?)", n)
-        return (n.endswith("flash-latest"), float(v[1]) if v else 0, "preview" not in n and "exp" not in n)
+        return ("lite" not in n, n.endswith("flash-latest"), float(v[1]) if v else 0, "preview" not in n and "exp" not in n)
     ok = [n for n in names if "flash" in n and ("tts" in n) == tts
-          and not any(x in n for x in ("image", "lite", "audio", "live", "embed"))]
+          and not any(x in n for x in ("image", "audio", "live", "embed"))]
     return [n.removeprefix("models/") for n in sorted(ok, key=key, reverse=True)]
 
 
@@ -33,22 +33,26 @@ def models(kind):
     r = requests.get(GEM, params={"pageSize": 1000}, timeout=60, headers={"x-goog-api-key": os.environ.get("GEMINI_API_KEY", "proxy")})
     r.raise_for_status()
     names = [m["name"] for m in r.json()["models"] if "generateContent" in m.get("supportedGenerationMethods", [])]
-    print(f"Gemini {kind} models:", ms := ranked_models(names, kind == "tts")[:4])
+    print(f"Gemini {kind} models:", ms := ranked_models(names, kind == "tts")[:6])
     return ms
 
 
 def gemini(kind, body):
     """Tries each model of the kind; an overloaded (503) or rate-limited (429) model hands over to the next one."""
-    for m in models(kind):
-        for i in range(3):
-            r = requests.post(GEM + m + ":generateContent", json=body, timeout=300,
-                              headers={"x-goog-api-key": os.environ.get("GEMINI_API_KEY", "proxy")})
-            if r.status_code not in (429, 500, 503):
-                break
-            time.sleep(20 * (i + 1))
-        if r.ok:
-            return r.json()["candidates"][0]["content"]["parts"][0]
-        print(f"Gemini {m}: {r.status_code} {r.text[:300]}")
+    for rnd in range(3):  # free tier gets lowest priority when Google is busy: wait it out rather than lose the video
+        for m in models(kind):
+            for i in range(2):
+                r = requests.post(GEM + m + ":generateContent", json=body, timeout=300,
+                                  headers={"x-goog-api-key": os.environ.get("GEMINI_API_KEY", "proxy")})
+                if r.status_code not in (429, 500, 503):
+                    break
+                time.sleep(20 * (i + 1))
+            if r.ok:
+                return r.json()["candidates"][0]["content"]["parts"][0]
+            print(f"Gemini {m}: {r.status_code} {r.text[:120]}")
+        if rnd < 2:
+            print("all Gemini models busy, waiting 10 min")
+            time.sleep(600)
     raise RuntimeError(f"all Gemini {kind} models failed")
 
 
