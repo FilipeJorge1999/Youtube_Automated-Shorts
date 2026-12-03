@@ -5,6 +5,7 @@ on:
   workflow_dispatch: {}
 permissions:
   contents: write
+  models: read  # free GitHub Models fallback when Gemini's free quota is out
 concurrency: publish
 jobs:
   run:
@@ -24,6 +25,7 @@ jobs:
           GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
           GOOGLE_DRIVE_TOKEN: ${{ secrets.GOOGLE_DRIVE_TOKEN }}
           DRIVE_INBOX_ID: ${{ vars.DRIVE_INBOX_ID }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: save log and plan
         run: |
           git config user.name "youtube-agent"

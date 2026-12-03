@@ -38,27 +38,61 @@ def models(kind):
 
 
 def gemini(kind, body):
-    """Tries each model of the kind; an overloaded (503) or rate-limited (429) model hands over to the next one."""
-    for rnd in range(3):  # free tier gets lowest priority when Google is busy: wait it out rather than lose the video
-        for m in models(kind):
-            for i in range(2):
-                try:
-                    r = requests.post(GEM + m + ":generateContent", json=body, timeout=180,
-                                      headers={"x-goog-api-key": os.environ.get("GEMINI_API_KEY", "proxy")})
-                except requests.RequestException as e:  # hung/dropped connection = busy model, same as a 503
-                    r = None
-                    print(f"Gemini {m}: {type(e).__name__}")
-                if r is not None and r.status_code not in (429, 500, 503):
-                    break
-                time.sleep(20 * (i + 1))
-            if r is not None and r.ok:
-                return r.json()["candidates"][0]["content"]["parts"][0]
-            if r is not None:
-                print(f"Gemini {m}: {r.status_code} {r.text[:120]}")
-        if rnd < 2:
-            print("all Gemini models busy, waiting 10 min")
-            time.sleep(600)
+    """One pass over the Gemini models of the kind; an overloaded or rate-limited model hands over to the next."""
+    for m in models(kind):
+        r = None
+        for i in range(2):
+            try:
+                r = requests.post(GEM + m + ":generateContent", json=body, timeout=180,
+                                  headers={"x-goog-api-key": os.environ.get("GEMINI_API_KEY", "proxy")})
+            except requests.RequestException as e:  # hung/dropped connection = busy model, same as a 503
+                r = None
+                print(f"Gemini {m}: {type(e).__name__}")
+            if r is not None and r.status_code not in (429, 500, 503):
+                break
+            time.sleep(20 * (i + 1))
+        if r is not None and r.ok:
+            return r.json()["candidates"][0]["content"]["parts"][0]
+        if r is not None:
+            print(f"Gemini {m}: {r.status_code} {r.text[:120]}")
     raise RuntimeError(f"all Gemini {kind} models failed")
+
+
+def github_models(prompt):
+    """Free fallback LLM: GitHub Models, authorised by the workflow's own GITHUB_TOKEN (no extra key)."""
+    if not os.environ.get("GITHUB_TOKEN"):
+        raise RuntimeError("no GITHUB_TOKEN")
+    # shortcut: fixed model list; if GitHub retires these, pick new ids from https://models.github.ai/catalog/models
+    for m in os.environ.get("GITHUB_MODELS", "openai/gpt-4.1-mini,openai/gpt-4o-mini,openai/gpt-4.1").split(","):
+        try:
+            r = requests.post("https://models.github.ai/inference/chat/completions", timeout=180,
+                              headers={"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}"},
+                              json={"model": m, "messages": [{"role": "user", "content": prompt}],
+                                    "response_format": {"type": "json_object"}})
+        except requests.RequestException as e:
+            print(f"GitHub Models {m}: {type(e).__name__}"); continue
+        if r.ok:
+            print("script by GitHub Models", m)
+            return r.json()["choices"][0]["message"]["content"]
+        print(f"GitHub Models {m}: {r.status_code} {r.text[:120]}")
+    raise RuntimeError("all GitHub Models failed")
+
+
+def llm_json(prompt):
+    """Gemini first, then GitHub Models; if both are out, wait and retry rather than lose the video."""
+    gem = lambda: gemini("text", {"contents": [{"parts": [{"text": prompt}]}],
+                                  "generationConfig": {"responseMimeType": "application/json"}})["text"]
+    for rnd in range(3):
+        for fn in (gem, lambda: github_models(prompt)):
+            try:
+                t = fn()
+                return json.loads(t[t.find("{"):t.rfind("}") + 1])  # tolerate ```json fences
+            except (RuntimeError, ValueError, KeyError, requests.RequestException) as e:
+                print("LLM failed:", e)
+        if rnd < 2:
+            print("all LLMs busy, waiting 10 min")
+            time.sleep(600)
+    raise RuntimeError("no LLM available")
 
 
 def write_script(s, topic, ep, past, hook):
@@ -71,8 +105,7 @@ Usa só factos bem estabelecidos. Título: {s['title_rule']}
 Responde só JSON: {{"topic": str, "title": str, "description": "2 frases de gancho (as primeiras 125 letras contam)",
 "tags": [5 palavras-chave], "sentences": [7 frases curtas, MÁXIMO {MAX_CHARS - 50} caracteres somando todas], "headlines": [7 textos curtos de 2-5 palavras para o ecrã, um por frase]}}"""
     for _ in range(3):  # Shorts lose viewers fast: ask again until the script fits ~35 s of speech
-        sc = json.loads(gemini("text", {"contents": [{"parts": [{"text": prompt}]}],
-                                        "generationConfig": {"responseMimeType": "application/json"}})["text"])
+        sc = llm_json(prompt)
         n = sum(len(x) for x in sc.get("sentences", []))
         if n <= MAX_CHARS:
             break
