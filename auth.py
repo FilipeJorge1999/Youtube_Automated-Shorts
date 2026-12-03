@@ -10,9 +10,9 @@ secret = sys.argv[2] if len(sys.argv) > 2 else input("Cola o Client secret: ").s
 redirect = "http://127.0.0.1:8765"  # nothing listens here: the browser shows an error page whose address holds the code
 scopes = " ".join("https://www.googleapis.com/auth/" + s for s in [
     "youtube.upload", "youtube.readonly", "yt-analytics.readonly", "drive.file", "drive.readonly"])
-print("1) Abre este link no browser e autoriza com a conta do canal:\n\n" + "https://accounts.google.com/o/oauth2/v2/auth?" +
-      urllib.parse.urlencode({"client_id": cid, "redirect_uri": redirect, "response_type": "code", "scope": scopes,
-                              "access_type": "offline", "prompt": "consent"}))
+print("1) Seleciona o link TODO (pode ocupar varias linhas), copia, cola num separador novo e autoriza com a conta do canal:\n\n" + "https://accounts.google.com/o/oauth2/v2/auth?" +
+      urllib.parse.urlencode({"response_type": "code", "access_type": "offline", "prompt": "consent", "client_id": cid,
+                              "redirect_uri": redirect, "scope": scopes}, safe=":/"))  # no %-escapes: terminals cut links at them
 pasted = input("\n2) A pagina final vai dar erro (normal). Copia o endereco completo dessa pagina e cola aqui: ").strip()
 q = urllib.parse.parse_qs(urllib.parse.urlparse(pasted).query)
 if "code" not in q:
