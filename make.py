@@ -5,6 +5,7 @@ Runs every 2 days in GitHub Actions. Without Google OAuth env vars it only rende
 """
 import base64, datetime, functools, json, os, pathlib, random, re, subprocess, time
 import numpy as np, requests
+from urllib.parse import quote
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = pathlib.Path(__file__).resolve().parent
@@ -39,6 +40,8 @@ def models(kind):
 
 def gemini(kind, body):
     """One pass over the Gemini models of the kind; an overloaded or rate-limited model hands over to the next."""
+    if os.environ.get("FORCE_FALLBACK") == "true":  # test mode: pretend Gemini is out, exercise plan B
+        raise RuntimeError("FORCE_FALLBACK")
     for m in models(kind):
         r = None
         for i in range(2):
@@ -58,12 +61,28 @@ def gemini(kind, body):
     raise RuntimeError(f"all Gemini {kind} models failed")
 
 
+@functools.cache
+def github_model_ids():
+    """Chat models GitHub offers today, small/cheap first (they have the loosest free rate limits)."""
+    try:
+        r = requests.get("https://models.github.ai/catalog/models", timeout=60,
+                         headers={"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}"})
+        ids = [m["id"] for m in ok(r).json() if "text" in m.get("supported_output_modalities", ["text"])
+               and not any(x in m["id"].lower() for x in ("embed", "image", "audio", "realtime", "whisper"))]
+    except Exception as e:
+        print("GitHub catalog failed:", e)
+        ids = []
+    rank = lambda i: (not i.startswith("openai/"), "mini" not in i, "nano" in i, i)
+    ms = sorted(ids, key=rank)[:5] or ["openai/gpt-4.1-mini", "openai/gpt-4o-mini"]
+    print("GitHub models:", ms)
+    return ms
+
+
 def github_models(prompt):
     """Free fallback LLM: GitHub Models, authorised by the workflow's own GITHUB_TOKEN (no extra key)."""
     if not os.environ.get("GITHUB_TOKEN"):
         raise RuntimeError("no GITHUB_TOKEN")
-    # shortcut: fixed model list; if GitHub retires these, pick new ids from https://models.github.ai/catalog/models
-    for m in os.environ.get("GITHUB_MODELS", "openai/gpt-4.1-mini,openai/gpt-4o-mini,openai/gpt-4.1").split(","):
+    for m in github_model_ids():
         try:
             r = requests.post("https://models.github.ai/inference/chat/completions", timeout=180,
                               headers={"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}"},
@@ -150,10 +169,18 @@ def too_long(a, text):
 
 
 def piper_tts(s, text):
+    v = s["piper_voice"]  # e.g. pt_PT-tugão-medium
     vdir, wav = OUT / "voices", OUT / "piper.wav"
-    if not (vdir / f"{s['piper_voice']}.onnx").exists():
-        subprocess.run(["python", "-m", "piper.download_voices", "--download-dir", vdir, s["piper_voice"]], check=True)
-    subprocess.run(["python", "-m", "piper", "-m", vdir / f"{s['piper_voice']}.onnx", "-f", wav, "--", text], check=True)
+    model = vdir / f"{v}.onnx"
+    if not model.exists():  # piper's own downloader crashes on non-ASCII voice names, so fetch with a quoted URL
+        lang, name, q = v.split("-")
+        base = f"https://huggingface.co/rhasspy/piper-voices/resolve/main/{lang.split('_')[0]}/{lang}/{quote(name)}/{q}/{quote(v)}"
+        vdir.mkdir(parents=True, exist_ok=True)
+        for ext in (".onnx.json", ".onnx"):  # model last: its presence means the download completed
+            r = requests.get(base + ext, timeout=300)
+            ok(r)
+            (vdir / f"{v}{ext}").write_bytes(r.content)
+    subprocess.run(["python", "-m", "piper", "-m", model, "-f", wav], input=text.encode(), check=True)
     return trim(pcm_from_file(wav))
 
 
@@ -437,8 +464,8 @@ def main():
     path = OUT / f"{s['id']}-ep{ep}.mp4"
     render(s, sc, ep, voice, spans, path)
     print("rendered", path, f"{len(voice) / SR:.1f}s")
-    if not tok:
-        print("No GOOGLE_REFRESH_TOKEN: local test only, nothing uploaded or logged.")
+    if not tok or os.environ.get("DRY_RUN") == "true":
+        print("Test run: nothing uploaded or logged.")
         return
     vid, privacy = youtube_upload(tok, s, sc, ep, path)
     entry = {"date": datetime.datetime.now(datetime.UTC).isoformat(timespec="minutes"), "series": s["id"], "ep": ep,

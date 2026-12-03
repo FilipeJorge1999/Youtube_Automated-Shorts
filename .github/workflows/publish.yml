@@ -2,7 +2,10 @@ name: publish
 on:
   schedule:
     - cron: "17 19 */2 * *"  # every 2 days, 19:17 UTC (evening in PT). Day-of-month based: 31st->1st runs back to back.
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      dry_run: { type: boolean, default: false, description: "Teste: não publicar, guardar o MP4 para ouvir" }
+      force_fallback: { type: boolean, default: false, description: "Teste: fingir que o Gemini está esgotado (plano B)" }
 permissions:
   contents: write
   models: read  # free GitHub Models fallback when Gemini's free quota is out
@@ -26,6 +29,11 @@ jobs:
           GOOGLE_DRIVE_TOKEN: ${{ secrets.GOOGLE_DRIVE_TOKEN }}
           DRIVE_INBOX_ID: ${{ vars.DRIVE_INBOX_ID }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          FORCE_FALLBACK: ${{ inputs.force_fallback }}
+      - if: ${{ inputs.dry_run }}
+        uses: actions/upload-artifact@v4
+        with: { name: video, path: out/*.mp4, retention-days: 7 }
       - name: save log and plan
         run: |
           git config user.name "youtube-agent"
