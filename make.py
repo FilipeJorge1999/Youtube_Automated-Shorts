@@ -11,6 +11,7 @@ ROOT = pathlib.Path(__file__).resolve().parent
 OUT = ROOT / "out"
 W, H, FPS, SR = 1080, 1920, 30, 24000
 GEM = "https://generativelanguage.googleapis.com/v1beta/models/"
+MAX_CHARS = 550  # ~35-40 s of narration
 FONT = os.environ.get("FONT", "/usr/share/fonts/opentype/inter/Inter-Black.otf")
 
 
@@ -59,9 +60,14 @@ Experiência de gancho atual: {hook}
 Tema: {topic or 'escolhe tu um tema novo, muito viral, diferente destes já feitos: ' + '; '.join(past[-30:])}
 Usa só factos bem estabelecidos. Título: {s['title_rule']}
 Responde só JSON: {{"topic": str, "title": str, "description": "2 frases de gancho (as primeiras 125 letras contam)",
-"tags": [5 palavras-chave], "sentences": [7 frases], "headlines": [7 textos curtos de 2-5 palavras para o ecrã, um por frase]}}"""
-    sc = json.loads(gemini("text", {"contents": [{"parts": [{"text": prompt}]}],
+"tags": [5 palavras-chave], "sentences": [7 frases curtas, MÁXIMO {MAX_CHARS - 50} caracteres somando todas], "headlines": [7 textos curtos de 2-5 palavras para o ecrã, um por frase]}}"""
+    for _ in range(3):  # Shorts lose viewers fast: ask again until the script fits ~35 s of speech
+        sc = json.loads(gemini("text", {"contents": [{"parts": [{"text": prompt}]}],
                                         "generationConfig": {"responseMimeType": "application/json"}})["text"])
+        n = sum(len(x) for x in sc.get("sentences", []))
+        if n <= MAX_CHARS:
+            break
+        prompt += f"\nA tua última versão tinha {n} caracteres nas frases. Reescreve com no máximo {MAX_CHARS - 50} caracteres no total."
     # model output is untrusted; check everything used later so nothing can crash after the YouTube upload
     assert all(isinstance(sc.get(k), str) and sc[k] for k in ("topic", "title", "description")), sc
     assert isinstance(sc.get("tags"), list) and len(sc["sentences"]) == len(sc["headlines"]) >= 3, sc
@@ -272,15 +278,20 @@ def google_token(var="GOOGLE_REFRESH_TOKEN"):
     return r.json()["access_token"]
 
 
+def ok(r):
+    if not r.ok:  # Google's body names the reason (e.g. insufficientPermissions); it holds no secrets
+        raise RuntimeError(f"{r.status_code} {r.url.split('?')[0]}: {r.text[:500]}")
+    return r
+
+
 def resumable(url, tok, meta, path):
     r = requests.post(url, json=meta, timeout=60, headers={
         "Authorization": f"Bearer {tok}", "X-Upload-Content-Type": "video/mp4",
         "X-Upload-Content-Length": str(path.stat().st_size)})
-    r.raise_for_status()
+    ok(r)
     with open(path, "rb") as f:
         r = requests.put(r.headers["Location"], data=f, headers={"Content-Type": "video/mp4"}, timeout=1800)
-    r.raise_for_status()
-    return r.json()
+    return ok(r).json()
 
 
 def youtube_upload(tok, s, sc, ep, path):
@@ -300,7 +311,7 @@ def drive_upload(tok, path, plan):
     if not plan.get("drive_folder"):
         r = requests.post("https://www.googleapis.com/drive/v3/files", headers={"Authorization": f"Bearer {tok}"}, timeout=60,
                           json={"name": "youtube-agent videos", "mimeType": "application/vnd.google-apps.folder"})
-        r.raise_for_status()
+        ok(r)
         plan["drive_folder"] = r.json()["id"]
     meta = {"name": path.name, "parents": [plan["drive_folder"]]}
     return resumable("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable", tok, meta, path)["id"]
