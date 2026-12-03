@@ -17,11 +17,11 @@ Drive: cada MP4 é arquivado em `DRIVE_FOLDER_ID`. Na pasta `DRIVE_INBOX_ID` pod
    - Ecrã de consentimento OAuth: tipo *External*, depois **Publish app → In production**. Em modo *Testing* o token expira ao fim de 7 dias.
    - Clients → Create client → **Web application**, redirect URI `https://developers.google.com/oauthplayground`. Guarda o ID e o secret.
 3. Tokens em https://developers.google.com/oauthplayground (⚙️ → *Use your own OAuth credentials*), um de cada vez:
-   - `GOOGLE_REFRESH_TOKEN` com os scopes `youtube.upload youtube.readonly yt-analytics.readonly drive.file`
-   - `GOOGLE_DRIVE_READ_TOKEN` (opcional, para os downloads da pasta inbox) só com `drive.readonly`. A Google não deixa pedir este junto com os do YouTube.
+   - `GOOGLE_REFRESH_TOKEN` com os scopes `youtube.upload youtube.readonly yt-analytics.readonly`
+   - `GOOGLE_DRIVE_TOKEN` com `drive.file drive.readonly` (arquivo dos vídeos e downloads da pasta inbox). A Google não deixa pedir Drive e YouTube na mesma autorização.
 4. **Auditoria YouTube** (obrigatória para vídeos públicos): https://support.google.com/youtube/contact/yt_api_form. Até ser aprovada, o YouTube força os uploads feitos pela API a ficarem **privados**, e não há forma de contornar isto.
 5. No repositório GitHub → Settings → Secrets and variables → Actions:
-   - Secrets: `GEMINI_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`, `GOOGLE_DRIVE_READ_TOKEN`
+   - Secrets: `GEMINI_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`, `GOOGLE_DRIVE_TOKEN`
    - Variables: `DRIVE_FOLDER_ID` e `DRIVE_INBOX_ID` (o ID é a parte final do link da pasta na Drive)
 6. Actions → publish → **Run workflow** para testar já.
 

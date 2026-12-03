@@ -324,11 +324,11 @@ def main():
     log = json.loads(log_path.read_text()) if log_path.exists() else []
     OUT.mkdir(exist_ok=True)
     tok = google_token()
+    drive_tok = google_token("GOOGLE_DRIVE_TOKEN")  # Google refuses YouTube and Drive scopes in one consent, so 2 tokens
     if tok:
         refresh_stats(tok, log)
-        # Google refuses drive.readonly together with the YouTube scopes, so the inbox has its own token
-        if drive_tok := google_token("GOOGLE_DRIVE_READ_TOKEN"):
-            drive_inbox(drive_tok, plan)
+    if drive_tok:
+        drive_inbox(drive_tok, plan)
     active = [s for s in plan["series"] if s.get("active")]
     s = random.choices(active, [x["weight"] for x in active])[0]
     ep = s["first_episode"] + sum(e["series"] == s["id"] for e in log)
@@ -348,7 +348,7 @@ def main():
              "hook_experiment": plan.get("hook_experiment", ""), "tts": engine, "seconds": round(len(voice) / SR, 1),
              "youtube_id": vid, "privacy": privacy, "url": f"https://youtube.com/shorts/{vid}"}
     try:
-        entry["drive_id"] = drive_upload(tok, path)
+        entry["drive_id"] = drive_upload(drive_tok, path) if drive_tok else None
     except Exception as e:  # the video is already on YouTube; don't lose the log entry over the archive copy
         print("Drive archive failed:", e)
     if topic:
