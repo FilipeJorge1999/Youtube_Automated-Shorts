@@ -87,11 +87,24 @@ def trim(a):
 
 
 def gemini_tts(s, text):
-    part = gemini("tts", {
-        "contents": [{"parts": [{"text": f"{s['voice_style']}\nLê exatamente isto: {text}"}]}],
-        "generationConfig": {"responseModalities": ["AUDIO"],
-                             "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": s["voice"]}}}}})
-    return trim(np.frombuffer(base64.b64decode(part["inlineData"]["data"]), np.int16))  # 24 kHz s16 mono
+    def say(prompt):
+        part = gemini("tts", {
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"responseModalities": ["AUDIO"],
+                                 "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": s["voice"]}}}}})
+        return trim(np.frombuffer(base64.b64decode(part["inlineData"]["data"]), np.int16))  # 24 kHz s16 mono
+
+    # "Say ...: <text>" is Gemini's documented style form; the colon separates direction from what is read
+    a = say(f"Say {s['voice_style']}: {text}")
+    if too_long(a, text):  # the model read the direction aloud: redo without it
+        a = say(text)
+    if too_long(a, text):
+        raise RuntimeError(f"Gemini TTS audio too long for: {text}")
+    return a
+
+
+def too_long(a, text):
+    return len(a) / SR > len(text) / 9 + 1.5  # normal speech is ~14 chars/s; extra spoken words push it far past this
 
 
 def piper_tts(s, text):
