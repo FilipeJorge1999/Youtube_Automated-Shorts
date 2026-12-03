@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Run ONCE (e.g. in Google Cloud Shell) to get GOOGLE_REFRESH_TOKEN (YouTube + Drive). Stdlib only.
-Usage: python3 auth.py CLIENT_ID CLIENT_SECRET   (OAuth client of type "Desktop app")
+Usage: python3 auth.py   (asks for CLIENT_ID and CLIENT_SECRET of the OAuth client of type "Desktop app")
 Log in with the Google account that owns the YouTube channel.
 """
 import json, sys, urllib.parse, urllib.request
 
-cid, secret = sys.argv[1], sys.argv[2]
+cid = sys.argv[1] if len(sys.argv) > 1 else input("Cola o Client ID: ").strip()
+secret = sys.argv[2] if len(sys.argv) > 2 else input("Cola o Client secret: ").strip()
 redirect = "http://127.0.0.1:8765"  # nothing listens here: the browser shows an error page whose address holds the code
 scopes = " ".join("https://www.googleapis.com/auth/" + s for s in [
     "youtube.upload", "youtube.readonly", "yt-analytics.readonly", "drive.file", "drive.readonly"])
