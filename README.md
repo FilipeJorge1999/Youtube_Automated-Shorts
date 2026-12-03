@@ -8,7 +8,7 @@ Publica um YouTube Short de 2 em 2 dias, sozinho, e melhora-se 1x por semana.
 | `REVIEW.md`: estatísticas, ROI, novos temas, testes de gancho | tarefa agendada Claude, 1x/semana | 1 execução curta por semana |
 
 Voz: Gemini TTS (grátis); se a quota falhar, Piper offline (pt-PT, grátis). Música original gerada no código.
-Drive: cada MP4 é arquivado em `DRIVE_FOLDER_ID`. Na pasta `DRIVE_INBOX_ID` podes largar `.txt` com ideias de temas (uma por linha) e `.mp3` de música (tem de ser tua ou livre de direitos).
+Drive: cada MP4 é arquivado na pasta "youtube-agent videos", criada pelo agente. Na pasta `DRIVE_INBOX_ID` podes largar `.txt` com ideias de temas (uma por linha) e `.mp3` de música (tem de ser tua ou livre de direitos).
 
 ## Configuração (uma vez, ~20 min)
 
@@ -22,7 +22,7 @@ Drive: cada MP4 é arquivado em `DRIVE_FOLDER_ID`. Na pasta `DRIVE_INBOX_ID` pod
 4. **Auditoria YouTube** (obrigatória para vídeos públicos): https://support.google.com/youtube/contact/yt_api_form. Até ser aprovada, o YouTube força os uploads feitos pela API a ficarem **privados**, e não há forma de contornar isto.
 5. No repositório GitHub → Settings → Secrets and variables → Actions:
    - Secrets: `GEMINI_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`, `GOOGLE_DRIVE_TOKEN`
-   - Variables: `DRIVE_FOLDER_ID` e `DRIVE_INBOX_ID` (o ID é a parte final do link da pasta na Drive)
+   - Variable (opcional): `DRIVE_INBOX_ID`, o ID da tua pasta inbox (a parte final do link da pasta na Drive)
 6. Actions → publish → **Run workflow** para testar já.
 
 ## Mudar coisas

@@ -271,10 +271,14 @@ def youtube_upload(tok, s, sc, ep, path):
     return v["id"], v["status"]["privacyStatus"]
 
 
-def drive_upload(tok, path):
-    meta = {"name": path.name}
-    if os.environ.get("DRIVE_FOLDER_ID"):
-        meta["parents"] = [os.environ["DRIVE_FOLDER_ID"]]
+def drive_upload(tok, path, plan):
+    # drive.file can only write into folders this app created, so the app makes its own and remembers it
+    if not plan.get("drive_folder"):
+        r = requests.post("https://www.googleapis.com/drive/v3/files", headers={"Authorization": f"Bearer {tok}"}, timeout=60,
+                          json={"name": "youtube-agent videos", "mimeType": "application/vnd.google-apps.folder"})
+        r.raise_for_status()
+        plan["drive_folder"] = r.json()["id"]
+    meta = {"name": path.name, "parents": [plan["drive_folder"]]}
     return resumable("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable", tok, meta, path)["id"]
 
 
@@ -348,7 +352,7 @@ def main():
              "hook_experiment": plan.get("hook_experiment", ""), "tts": engine, "seconds": round(len(voice) / SR, 1),
              "youtube_id": vid, "privacy": privacy, "url": f"https://youtube.com/shorts/{vid}"}
     try:
-        entry["drive_id"] = drive_upload(drive_tok, path) if drive_tok else None
+        entry["drive_id"] = drive_upload(drive_tok, path, plan) if drive_tok else None
     except Exception as e:  # the video is already on YouTube; don't lose the log entry over the archive copy
         print("Drive archive failed:", e)
     if topic:
