@@ -238,12 +238,12 @@ def render(s, sc, ep, voice, spans, path):
 
 
 # ---------- Google (YouTube + Drive), OAuth refresh token ----------
-def google_token():
-    if not os.environ.get("GOOGLE_REFRESH_TOKEN"):
+def google_token(var="GOOGLE_REFRESH_TOKEN"):
+    if not os.environ.get(var):
         return None
     r = requests.post("https://oauth2.googleapis.com/token", data={
         "client_id": os.environ["GOOGLE_CLIENT_ID"], "client_secret": os.environ["GOOGLE_CLIENT_SECRET"],
-        "refresh_token": os.environ["GOOGLE_REFRESH_TOKEN"], "grant_type": "refresh_token"}, timeout=60)
+        "refresh_token": os.environ[var], "grant_type": "refresh_token"}, timeout=60)
     r.raise_for_status()
     return r.json()["access_token"]
 
@@ -326,7 +326,9 @@ def main():
     tok = google_token()
     if tok:
         refresh_stats(tok, log)
-        drive_inbox(tok, plan)
+        # Google refuses drive.readonly together with the YouTube scopes, so the inbox has its own token
+        if drive_tok := google_token("GOOGLE_DRIVE_READ_TOKEN"):
+            drive_inbox(drive_tok, plan)
     active = [s for s in plan["series"] if s.get("active")]
     s = random.choices(active, [x["weight"] for x in active])[0]
     ep = s["first_episode"] + sum(e["series"] == s["id"] for e in log)
