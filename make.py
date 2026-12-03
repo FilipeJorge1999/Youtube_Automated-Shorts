@@ -42,14 +42,19 @@ def gemini(kind, body):
     for rnd in range(3):  # free tier gets lowest priority when Google is busy: wait it out rather than lose the video
         for m in models(kind):
             for i in range(2):
-                r = requests.post(GEM + m + ":generateContent", json=body, timeout=300,
-                                  headers={"x-goog-api-key": os.environ.get("GEMINI_API_KEY", "proxy")})
-                if r.status_code not in (429, 500, 503):
+                try:
+                    r = requests.post(GEM + m + ":generateContent", json=body, timeout=180,
+                                      headers={"x-goog-api-key": os.environ.get("GEMINI_API_KEY", "proxy")})
+                except requests.RequestException as e:  # hung/dropped connection = busy model, same as a 503
+                    r = None
+                    print(f"Gemini {m}: {type(e).__name__}")
+                if r is not None and r.status_code not in (429, 500, 503):
                     break
                 time.sleep(20 * (i + 1))
-            if r.ok:
+            if r is not None and r.ok:
                 return r.json()["candidates"][0]["content"]["parts"][0]
-            print(f"Gemini {m}: {r.status_code} {r.text[:120]}")
+            if r is not None:
+                print(f"Gemini {m}: {r.status_code} {r.text[:120]}")
         if rnd < 2:
             print("all Gemini models busy, waiting 10 min")
             time.sleep(600)
