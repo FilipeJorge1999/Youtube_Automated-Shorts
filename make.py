@@ -55,6 +55,8 @@ def gemini(kind, body):
                 break
             time.sleep(20 * (i + 1))
         if r is not None and r.ok:
+            ms = models(kind)  # cached list: keep the model that worked first, so every sentence has the same voice
+            ms.insert(0, ms.pop(ms.index(m)))
             return r.json()["candidates"][0]["content"]["parts"][0]
         if r is not None:
             print(f"Gemini {m}: {r.status_code} {r.text[:120]}")
@@ -143,8 +145,14 @@ def pcm_from_file(path):
 
 
 def trim(a):
-    loud = np.flatnonzero(np.abs(a) > 600)  # trim leading/trailing silence
-    return a[loud[0]:loud[-1] + 1] if len(loud) else a
+    """Cut leading/trailing silence but keep soft word edges (s, f, breaths), then fade to avoid clicks."""
+    loud = np.flatnonzero(np.abs(a.astype(np.int32)) > 0.03 * np.abs(a.astype(np.int32)).max()) if len(a) else []
+    if not len(loud):
+        return a
+    a = a[max(0, loud[0] - int(SR * 0.12)):loud[-1] + int(SR * 0.25)].astype(np.float32)
+    f = min(len(a) // 2, int(SR * 0.015))
+    a[:f] *= np.linspace(0, 1, f); a[len(a) - f:] *= np.linspace(1, 0, f)
+    return a.astype(np.int16)
 
 
 def gemini_tts(s, text):
@@ -193,6 +201,9 @@ def build_voice(s, sentences):
     except Exception as e:  # one voice per video: if Gemini fails anywhere, re-voice everything with free offline Piper
         print("Gemini TTS failed, using Piper for the whole video:", e)
         clips, engine = [piper_tts(s, x) for x in sentences], "piper"
+    rms = lambda a: np.sqrt(np.mean(a.astype(np.float32) ** 2)) or 1
+    target = np.median([rms(a) for a in clips])
+    clips = [np.clip(a * (target / rms(a)), -32767, 32767).astype(np.int16) for a in clips]  # same loudness per sentence
     parts, spans, t = [np.zeros(SR // 2, np.int16)], [], 0.5
     for a in clips:
         spans.append((t, t + len(a) / SR))
@@ -322,7 +333,7 @@ def render(s, sc, ep, voice, spans, path):
         i = max(j for j in range(len(spans)) if starts[j] <= t)
         local = (t - starts[i]) / max(0.1, starts[i + 1] - starts[i])
         bg = bgs[i]
-        z = 1.0 + 0.08 * local + (0.04 if local > 0.5 else 0)  # slow zoom + mid-scene punch (keeps a visual change every ~3 s)
+        z = 1.0 + 0.08 * local + 0.04 * min(1, max(0, (local - 0.5) / 0.08))  # slow zoom + smooth mid-scene push (a visual change every ~3 s, no jump)
         cw, ch = int(bg.width / z / 1.1), int(bg.height / z / 1.1)
         frame = bg.crop(((bg.width - cw) // 2, (bg.height - ch) // 2, (bg.width + cw) // 2, (bg.height + ch) // 2)).resize((W, H)).convert("RGBA")
         frame.alpha_composite(shade)
