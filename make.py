@@ -15,37 +15,40 @@ FONT = os.environ.get("FONT", "/usr/share/fonts/opentype/inter/Inter-Black.otf")
 
 
 # ---------- Gemini (free tier) ----------
-def best_model(names, tts):
-    """Newest Gemini flash model of the kind; Google retires model names, so pick from what exists today."""
+def ranked_models(names, tts):
+    """Gemini flash models of the kind, best first; Google retires names, so rank what exists today."""
     def key(n):
         v = re.search(r"gemini-(\d+(?:\.\d+)?)", n)
         return (n.endswith("flash-latest"), float(v[1]) if v else 0, "preview" not in n and "exp" not in n)
     ok = [n for n in names if "flash" in n and ("tts" in n) == tts
           and not any(x in n for x in ("image", "lite", "audio", "live", "embed"))]
-    return max(ok, key=key).removeprefix("models/")
+    return [n.removeprefix("models/") for n in sorted(ok, key=key, reverse=True)]
 
 
 @functools.cache
-def model(kind):
+def models(kind):
     if os.environ.get(f"GEMINI_{kind.upper()}_MODEL"):
-        return os.environ[f"GEMINI_{kind.upper()}_MODEL"]
+        return [os.environ[f"GEMINI_{kind.upper()}_MODEL"]]
     r = requests.get(GEM, params={"pageSize": 1000}, timeout=60, headers={"x-goog-api-key": os.environ.get("GEMINI_API_KEY", "proxy")})
     r.raise_for_status()
     names = [m["name"] for m in r.json()["models"] if "generateContent" in m.get("supportedGenerationMethods", [])]
-    print(f"Gemini {kind} model:", m := best_model(names, kind == "tts"))
-    return m
+    print(f"Gemini {kind} models:", ms := ranked_models(names, kind == "tts")[:4])
+    return ms
 
 
-def gemini(model, body):
-    for i in range(6):
-        r = requests.post(GEM + model + ":generateContent", json=body, timeout=300,
-                          headers={"x-goog-api-key": os.environ.get("GEMINI_API_KEY", "proxy")})
-        if r.status_code not in (429, 500, 503):
-            break
-        time.sleep(20 * (i + 1))  # free tier rate limits: back off, don't fail
-    if not r.ok:
-        raise RuntimeError(f"Gemini {model}: {r.status_code} {r.text[:500]}")
-    return r.json()["candidates"][0]["content"]["parts"][0]
+def gemini(kind, body):
+    """Tries each model of the kind; an overloaded (503) or rate-limited (429) model hands over to the next one."""
+    for m in models(kind):
+        for i in range(3):
+            r = requests.post(GEM + m + ":generateContent", json=body, timeout=300,
+                              headers={"x-goog-api-key": os.environ.get("GEMINI_API_KEY", "proxy")})
+            if r.status_code not in (429, 500, 503):
+                break
+            time.sleep(20 * (i + 1))
+        if r.ok:
+            return r.json()["candidates"][0]["content"]["parts"][0]
+        print(f"Gemini {m}: {r.status_code} {r.text[:300]}")
+    raise RuntimeError(f"all Gemini {kind} models failed")
 
 
 def write_script(s, topic, ep, past, hook):
@@ -57,7 +60,7 @@ Tema: {topic or 'escolhe tu um tema novo, muito viral, diferente destes já feit
 Usa só factos bem estabelecidos. Título: {s['title_rule']}
 Responde só JSON: {{"topic": str, "title": str, "description": "2 frases de gancho (as primeiras 125 letras contam)",
 "tags": [5 palavras-chave], "sentences": [7 frases], "headlines": [7 textos curtos de 2-5 palavras para o ecrã, um por frase]}}"""
-    sc = json.loads(gemini(model("text"), {"contents": [{"parts": [{"text": prompt}]}],
+    sc = json.loads(gemini("text", {"contents": [{"parts": [{"text": prompt}]}],
                                         "generationConfig": {"responseMimeType": "application/json"}})["text"])
     # model output is untrusted; check everything used later so nothing can crash after the YouTube upload
     assert all(isinstance(sc.get(k), str) and sc[k] for k in ("topic", "title", "description")), sc
@@ -78,7 +81,7 @@ def trim(a):
 
 
 def gemini_tts(s, text):
-    part = gemini(model("tts"), {
+    part = gemini("tts", {
         "contents": [{"parts": [{"text": f"{s['voice_style']}\nLê exatamente isto: {text}"}]}],
         "generationConfig": {"responseModalities": ["AUDIO"],
                              "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": s["voice"]}}}}})
