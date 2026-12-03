@@ -28,12 +28,12 @@
   ],
   "queue": {
     "e-se": [
-      "E se a internet desligasse durante uma semana?",
       "E se um asteroide caísse no Atlântico?",
       "E se o oxigénio duplicasse?",
       "E se a gravidade fosse metade?"
     ]
   },
   "hook_experiment": "Começa com a pergunta 'E se...?'.",
-  "roi": []
+  "roi": [],
+  "drive_folder": "1SAFwyaWQGJOaYQc3oacXKzZHNEXyTD8O"
 }

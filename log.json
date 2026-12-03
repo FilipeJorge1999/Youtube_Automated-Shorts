@@ -1,1 +1,18 @@
-[]
+[
+ {
+  "date": "2026-12-03T14:30+00:00",
+  "series": "e-se",
+  "ep": 6,
+  "language": "pt-PT",
+  "title": "Internet offline: E se parasse? 🌐❌ #shorts",
+  "topic": "E se a internet desligasse durante uma semana?",
+  "hook": "E se a internet desligasse em todo o mundo durante 7 dias?",
+  "hook_experiment": "Começa com a pergunta 'E se...?'.",
+  "tts": "gemini",
+  "seconds": 42.8,
+  "youtube_id": "UoM1_latGIo",
+  "privacy": "public",
+  "url": "https://youtube.com/shorts/UoM1_latGIo",
+  "drive_id": "1qcO7FUItYu6U3j5o3XdfmemQ2FuTWOqf"
+ }
+]
