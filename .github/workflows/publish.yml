@@ -1,7 +1,7 @@
 name: publish
 on:
   schedule:
-    - cron: "17 19 */2 * *"  # every 2 days, 19:17 UTC (evening in PT). Day-of-month based: 31st->1st runs back to back.
+    - cron: "17 19 */2 * *"  # odd days 19:17 UTC; make.py skips a run <40 h after the last video (manual runs, 31st->1st)
   workflow_dispatch:
     inputs:
       dry_run: { type: boolean, default: false, description: "Teste: não publicar, guardar o MP4 para ouvir" }

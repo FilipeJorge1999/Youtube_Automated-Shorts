@@ -449,11 +449,19 @@ def refresh_stats(tok, log):
         print("analytics skipped:", e)
 
 
+def too_soon(last, now=None):
+    now = now or datetime.datetime.now(datetime.UTC)
+    return now - datetime.datetime.fromisoformat(last) < datetime.timedelta(hours=40)
+
+
 # ---------- main ----------
 def main():
     plan = json.loads((ROOT / "plan.json").read_text())
     log_path = ROOT / "log.json"
     log = json.loads(log_path.read_text()) if log_path.exists() else []
+    if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and log and too_soon(log[-1]["date"]):
+        print("Last video", log[-1]["date"], "is under 40 h old: keeping the every-2-days rhythm, nothing to do.")
+        return
     OUT.mkdir(exist_ok=True)
     tok = google_token()
     try:  # Google refuses YouTube and Drive scopes in one consent, so 2 tokens; Drive is optional, never blocks a video
