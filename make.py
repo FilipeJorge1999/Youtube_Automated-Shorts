@@ -3,7 +3,7 @@
 
 Runs every 2 days in GitHub Actions. Without Google OAuth env vars it only renders out/<file>.mp4 (local test).
 """
-import base64, datetime, json, os, pathlib, random, subprocess, time
+import base64, datetime, functools, json, os, pathlib, random, re, subprocess, time
 import numpy as np, requests
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -12,11 +12,30 @@ OUT = ROOT / "out"
 W, H, FPS, SR = 1080, 1920, 30, 24000
 GEM = "https://generativelanguage.googleapis.com/v1beta/models/"
 FONT = os.environ.get("FONT", "/usr/share/fonts/opentype/inter/Inter-Black.otf")
-TEXT_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
-TTS_MODEL = os.environ.get("GEMINI_TTS_MODEL", "gemini-2.5-flash-preview-tts")
 
 
 # ---------- Gemini (free tier) ----------
+def best_model(names, tts):
+    """Newest Gemini flash model of the kind; Google retires model names, so pick from what exists today."""
+    def key(n):
+        v = re.search(r"gemini-(\d+(?:\.\d+)?)", n)
+        return (n.endswith("flash-latest"), float(v[1]) if v else 0, "preview" not in n and "exp" not in n)
+    ok = [n for n in names if "flash" in n and ("tts" in n) == tts
+          and not any(x in n for x in ("image", "lite", "audio", "live", "embed"))]
+    return max(ok, key=key).removeprefix("models/")
+
+
+@functools.cache
+def model(kind):
+    if os.environ.get(f"GEMINI_{kind.upper()}_MODEL"):
+        return os.environ[f"GEMINI_{kind.upper()}_MODEL"]
+    r = requests.get(GEM, params={"pageSize": 1000}, timeout=60, headers={"x-goog-api-key": os.environ.get("GEMINI_API_KEY", "proxy")})
+    r.raise_for_status()
+    names = [m["name"] for m in r.json()["models"] if "generateContent" in m.get("supportedGenerationMethods", [])]
+    print(f"Gemini {kind} model:", m := best_model(names, kind == "tts"))
+    return m
+
+
 def gemini(model, body):
     for i in range(6):
         r = requests.post(GEM + model + ":generateContent", json=body, timeout=300,
@@ -24,7 +43,8 @@ def gemini(model, body):
         if r.status_code not in (429, 500, 503):
             break
         time.sleep(20 * (i + 1))  # free tier rate limits: back off, don't fail
-    r.raise_for_status()
+    if not r.ok:
+        raise RuntimeError(f"Gemini {model}: {r.status_code} {r.text[:500]}")
     return r.json()["candidates"][0]["content"]["parts"][0]
 
 
@@ -37,7 +57,7 @@ Tema: {topic or 'escolhe tu um tema novo, muito viral, diferente destes já feit
 Usa só factos bem estabelecidos. Título: {s['title_rule']}
 Responde só JSON: {{"topic": str, "title": str, "description": "2 frases de gancho (as primeiras 125 letras contam)",
 "tags": [5 palavras-chave], "sentences": [7 frases], "headlines": [7 textos curtos de 2-5 palavras para o ecrã, um por frase]}}"""
-    sc = json.loads(gemini(TEXT_MODEL, {"contents": [{"parts": [{"text": prompt}]}],
+    sc = json.loads(gemini(model("text"), {"contents": [{"parts": [{"text": prompt}]}],
                                         "generationConfig": {"responseMimeType": "application/json"}})["text"])
     # model output is untrusted; check everything used later so nothing can crash after the YouTube upload
     assert all(isinstance(sc.get(k), str) and sc[k] for k in ("topic", "title", "description")), sc
@@ -58,7 +78,7 @@ def trim(a):
 
 
 def gemini_tts(s, text):
-    part = gemini(TTS_MODEL, {
+    part = gemini(model("tts"), {
         "contents": [{"parts": [{"text": f"{s['voice_style']}\nLê exatamente isto: {text}"}]}],
         "generationConfig": {"responseModalities": ["AUDIO"],
                              "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": s["voice"]}}}}})
