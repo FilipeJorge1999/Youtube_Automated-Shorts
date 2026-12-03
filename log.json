@@ -1,1 +1,17 @@
-[]
+[
+ {
+  "date": "2026-12-03T13:19+00:00",
+  "series": "e-se",
+  "ep": 6,
+  "language": "pt-PT",
+  "title": "Internet: E se desligasse? 🌐🔌 #shorts",
+  "topic": "E se a internet desligasse durante uma semana?",
+  "hook": "E se a internet mundial desligasse durante uma semana inteira?",
+  "hook_experiment": "Começa com a pergunta 'E se...?'.",
+  "tts": "gemini",
+  "seconds": 80.9,
+  "youtube_id": "nPja_d92KFQ",
+  "privacy": "public",
+  "url": "https://youtube.com/shorts/nPja_d92KFQ"
+ }
+]
