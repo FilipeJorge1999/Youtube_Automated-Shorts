@@ -244,7 +244,8 @@ def google_token(var="GOOGLE_REFRESH_TOKEN"):
     r = requests.post("https://oauth2.googleapis.com/token", data={
         "client_id": os.environ["GOOGLE_CLIENT_ID"], "client_secret": os.environ["GOOGLE_CLIENT_SECRET"],
         "refresh_token": os.environ[var], "grant_type": "refresh_token"}, timeout=60)
-    r.raise_for_status()
+    if not r.ok:  # Google's body says why (invalid_grant = token revoked or from another client); it holds no secrets
+        raise RuntimeError(f"{var} refused by Google: {r.status_code} {r.text}")
     return r.json()["access_token"]
 
 
@@ -328,7 +329,11 @@ def main():
     log = json.loads(log_path.read_text()) if log_path.exists() else []
     OUT.mkdir(exist_ok=True)
     tok = google_token()
-    drive_tok = google_token("GOOGLE_DRIVE_TOKEN")  # Google refuses YouTube and Drive scopes in one consent, so 2 tokens
+    try:  # Google refuses YouTube and Drive scopes in one consent, so 2 tokens; Drive is optional, never blocks a video
+        drive_tok = google_token("GOOGLE_DRIVE_TOKEN")
+    except RuntimeError as e:
+        print("Drive skipped:", e)
+        drive_tok = None
     if tok:
         refresh_stats(tok, log)
     if drive_tok:
