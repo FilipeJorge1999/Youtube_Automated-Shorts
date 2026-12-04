@@ -12,7 +12,7 @@ ROOT = pathlib.Path(__file__).resolve().parent
 OUT = ROOT / "out"
 W, H, FPS, SR = 1080, 1920, 30, 24000
 GEM = "https://generativelanguage.googleapis.com/v1beta/models/"
-MAX_CHARS = 550  # ~35-40 s of narration
+MAX_CHARS = 420  # ~30 s of narration: Shorts retention drops fast after that
 FONT = os.environ.get("FONT", "/usr/share/fonts/opentype/inter/Inter-Black.otf")
 
 
@@ -124,7 +124,8 @@ Experiência de gancho atual: {hook}
 Tema: {topic or 'escolhe tu um tema novo, muito viral, diferente destes já feitos: ' + '; '.join(past[-30:])}
 Usa só factos bem estabelecidos. Título: {s['title_rule']}
 Responde só JSON: {{"topic": str, "title": str, "description": "2 frases de gancho (as primeiras 125 letras contam)",
-"tags": [5 palavras-chave], "sentences": [7 frases curtas, MÁXIMO {MAX_CHARS - 50} caracteres somando todas], "headlines": [7 textos curtos de 2-5 palavras para o ecrã, um por frase]}}"""
+"tags": [5 palavras-chave], "sentences": [7 frases curtas, MÁXIMO {MAX_CHARS - 50} caracteres somando todas], "headlines": [7 textos curtos de 2-5 palavras para o ecrã, um por frase],
+"broll": [7 pesquisas EM INGLÊS de 1-3 palavras para vídeo de stock que ilustre cada frase, concretas e visuais, ex. "asteroid impact", "empty airport"]}}"""
     for _ in range(3):  # Shorts lose viewers fast: ask again until the script fits ~35 s of speech
         sc = llm_json(prompt)
         n = sum(len(x) for x in sc.get("sentences", []))
@@ -135,6 +136,8 @@ Responde só JSON: {{"topic": str, "title": str, "description": "2 frases de gan
     assert all(isinstance(sc.get(k), str) and sc[k] for k in ("topic", "title", "description")), sc
     assert isinstance(sc.get("tags"), list) and len(sc["sentences"]) == len(sc["headlines"]) >= 3, sc
     sc["title"] = sc["title"][:100]
+    if not (isinstance(sc.get("broll"), list) and len(sc["broll"]) == len(sc["sentences"])):
+        sc["broll"] = [None] * len(sc["sentences"])  # b-roll is optional: scenes fall back to the drawn background
     return sc
 
 
@@ -275,6 +278,43 @@ def background(s, seed):
     return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
 
 
+def pexels_clip(query, path, used):
+    """Free stock clip (Pexels license: free, no attribution required). None on any problem: b-roll never blocks a video."""
+    if not (query and os.environ.get("PEXELS_API_KEY")):
+        return None
+    try:
+        r = requests.get("https://api.pexels.com/videos/search", timeout=60, headers={"Authorization": os.environ["PEXELS_API_KEY"]},
+                         params={"query": query, "orientation": "portrait", "per_page": 8})
+        for v in ok(r).json().get("videos", []):
+            files = [f for f in v["video_files"] if f.get("width") and f["height"] > f["width"] and f["width"] >= 720]
+            if v["id"] in used or not files:
+                continue
+            f = min(files, key=lambda f: (f["width"] < 1080, f["width"]))  # smallest file that is still full HD
+            path.write_bytes(ok(requests.get(f["link"], timeout=300)).content)
+            used.add(v["id"])
+            return path
+    except Exception as e:
+        print("b-roll skipped for", query, ":", e)
+    return None
+
+
+def clip_frames(path, seconds):
+    """Yields W x H RGB frames of a clip, cropped to fill the screen and looped to the scene length."""
+    p = subprocess.Popen(["ffmpeg", "-v", "error", "-stream_loop", "-1", "-i", path, "-t", f"{seconds:.3f}", "-an",
+                          "-vf", f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps={FPS}",
+                          "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    last = None
+    try:
+        while len(b := p.stdout.read(W * H * 3)) == W * H * 3:
+            last = Image.frombytes("RGB", (W, H), b)
+            yield last
+        while last is not None:  # rounding at the scene end: hold the last frame (a broken clip yields nothing)
+            yield last
+    finally:  # scene changed: stop this clip's decoder
+        p.kill()
+        p.wait()
+
+
 def caption_chunks(sentence, start, end):
     words = sentence.split()
     chunks, cur = [], []
@@ -300,24 +340,22 @@ def render(s, sc, ep, voice, spans, path):
     starts = [0] + [a for a, _ in spans[1:]] + [dur]
     color = hexrgb(s["color"])
     bgs = [background(s, ep * 10 + i) for i in range(len(spans))]
+    used = set()
+    clips = [pexels_clip(q, OUT / f"broll{i}.mp4", used) for i, q in enumerate(sc.get("broll") or [None] * len(spans))]
+    print("b-roll scenes:", sum(c is not None for c in clips), "/", len(clips))
+    dim = Image.new("RGBA", (W, H), (0, 0, 0, 90))  # footage is busy: darken so text stays readable
     heads = []
     for i, h in enumerate(sc["headlines"]):
-        im = text_img(h.upper(), 104 if i else 112, color if (i == 0 or any(c.isdigit() for c in h)) else (255, 255, 255))
-        if i == 0:
-            ep_img = text_img(f"EP. {ep}", 56, color, stroke=5)
-            both = Image.new("RGBA", (max(im.width, ep_img.width), im.height + ep_img.height))
-            both.alpha_composite(ep_img, ((both.width - ep_img.width) // 2, 0))
-            both.alpha_composite(im, ((both.width - im.width) // 2, ep_img.height))
-            im = both
-        heads.append(im)
+        heads.append(text_img(h.upper(), 104 if i else 120, color if (i == 0 or any(c.isdigit() for c in h)) else (255, 255, 255)))
     caps = [c for (a, b), x in zip(spans, sc["sentences"]) for c in caption_chunks(x, a, b)]
     cap_cache = {}
     pill = Image.new("RGBA", (W, 200))
     d = ImageDraw.Draw(pill)
     f = font(48)
-    bw = int(f.getlength(s["brand"])) + 60
+    label = f"{s['brand']}  #{ep}"  # episode number stays small: cold viewers don't care, fans can still follow
+    bw = int(f.getlength(label)) + 60
     d.rounded_rectangle((60, 120, 60 + bw, 200), 40, fill=(10, 10, 25, 200), outline=color, width=5)
-    d.text((90, 160), s["brand"], font=f, fill=color, anchor="lm")
+    d.text((90, 160), label, font=f, fill=color, anchor="lm")
     shade = Image.new("RGBA", (W, H))
     shade.putalpha(Image.fromarray((np.linspace(0, 170, H)[:, None] * np.ones((1, W))).astype(np.uint8)))
 
@@ -328,14 +366,23 @@ def render(s, sc, ep, voice, spans, path):
            "-map", "0:v", "-map", "[a]", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
            "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-shortest", path]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    cur, reader = None, None
     for k in range(int(dur * FPS)):
         t = k / FPS
         i = max(j for j in range(len(spans)) if starts[j] <= t)
         local = (t - starts[i]) / max(0.1, starts[i + 1] - starts[i])
-        bg = bgs[i]
-        z = 1.0 + 0.08 * local + 0.04 * min(1, max(0, (local - 0.5) / 0.08))  # slow zoom + smooth mid-scene push (a visual change every ~3 s, no jump)
-        cw, ch = int(bg.width / z / 1.1), int(bg.height / z / 1.1)
-        frame = bg.crop(((bg.width - cw) // 2, (bg.height - ch) // 2, (bg.width + cw) // 2, (bg.height + ch) // 2)).resize((W, H)).convert("RGBA")
+        if i != cur:
+            if reader:
+                reader.close()
+            cur, reader = i, (clip_frames(clips[i], starts[i + 1] - starts[i] + 1) if clips[i] else None)
+        if reader and (clip := next(reader, None)):
+            frame = clip.convert("RGBA")
+            frame.alpha_composite(dim)
+        else:  # no clip, or an undecodable one: drawn background
+            bg = bgs[i]
+            z = 1.0 + 0.08 * local + 0.04 * min(1, max(0, (local - 0.5) / 0.08))  # slow zoom + smooth mid-scene push (a visual change every ~3 s, no jump)
+            cw, ch = int(bg.width / z / 1.1), int(bg.height / z / 1.1)
+            frame = bg.crop(((bg.width - cw) // 2, (bg.height - ch) // 2, (bg.width + cw) // 2, (bg.height + ch) // 2)).resize((W, H)).convert("RGBA")
         frame.alpha_composite(shade)
         frame.alpha_composite(pill)
         hd = heads[i]
@@ -343,7 +390,7 @@ def render(s, sc, ep, voice, spans, path):
         sc_ = 0.85 + 0.15 * (1 + 2.7 * (pop - 1) ** 3 + 1.7 * (pop - 1) ** 2)  # back-out ease
         hd2 = hd.resize((max(1, int(hd.width * sc_)), max(1, int(hd.height * sc_))))
         hd2.putalpha(hd2.getchannel("A").point(lambda v: v * pop))
-        frame.alpha_composite(hd2, ((W - hd2.width) // 2, (520 if i == 0 else 420) - hd2.height // 2 + 200))
+        frame.alpha_composite(hd2, ((W - hd2.width) // 2, 620 - hd2.height // 2))
         cap = next((c for c in caps if c[0] <= t < c[1]), None)
         if cap:
             if cap[2] not in cap_cache:
@@ -390,6 +437,8 @@ def resumable(url, tok, meta, path):
 def youtube_upload(tok, s, sc, ep, path):
     tags = (s["hashtags"] + ["#" + t.replace(" ", "") for t in sc["tags"][:2]])[:5]
     desc = f"{sc['description']}\n\n{s['description_footer'].replace('{next}', str(ep + 1))}\n\n{' '.join(tags)}"
+    if any(OUT.glob("broll*.mp4")):
+        desc += "\nVídeos: Pexels"
     v = resumable("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status", tok, {
         "snippet": {"title": sc["title"], "description": desc, "tags": sc["tags"], "categoryId": "27",
                     "defaultLanguage": s["language"], "defaultAudioLanguage": s["language"]},
@@ -459,18 +508,19 @@ def main():
     plan = json.loads((ROOT / "plan.json").read_text())
     log_path = ROOT / "log.json"
     log = json.loads(log_path.read_text()) if log_path.exists() else []
+    OUT.mkdir(exist_ok=True)
+    tok = google_token()
+    if tok:  # also on skip days, so the weekly review sees fresh numbers
+        refresh_stats(tok, log)
+        log_path.write_text(json.dumps(log, ensure_ascii=False, indent=1))
     if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and log and too_soon(log[-1]["date"]):
         print("Last video", log[-1]["date"], "is under 40 h old: keeping the every-2-days rhythm, nothing to do.")
         return
-    OUT.mkdir(exist_ok=True)
-    tok = google_token()
     try:  # Google refuses YouTube and Drive scopes in one consent, so 2 tokens; Drive is optional, never blocks a video
         drive_tok = google_token("GOOGLE_DRIVE_TOKEN")
     except RuntimeError as e:
         print("Drive skipped:", e)
         drive_tok = None
-    if tok:
-        refresh_stats(tok, log)
     if drive_tok:
         drive_inbox(drive_tok, plan)
     active = [s for s in plan["series"] if s.get("active")]

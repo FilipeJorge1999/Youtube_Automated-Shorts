@@ -1,7 +1,9 @@
 name: publish
 on:
   schedule:
-    - cron: "17 19 */2 * *"  # odd days 19:17 UTC; make.py skips a run <40 h after the last video (manual runs, 31st->1st)
+    # daily, two slots: GitHub sometimes drops scheduled runs. make.py publishes only if the last video is >= 40 h old.
+    - cron: "17 19 * * *"
+    - cron: "47 22 * * *"
   workflow_dispatch:
     inputs:
       dry_run: { type: boolean, default: false, description: "Teste: não publicar, guardar o MP4 para ouvir" }
@@ -29,6 +31,7 @@ jobs:
           GOOGLE_DRIVE_TOKEN: ${{ secrets.GOOGLE_DRIVE_TOKEN }}
           DRIVE_INBOX_ID: ${{ vars.DRIVE_INBOX_ID }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           DRY_RUN: ${{ inputs.dry_run }}
           FORCE_FALLBACK: ${{ inputs.force_fallback }}
       - if: ${{ inputs.dry_run }}
