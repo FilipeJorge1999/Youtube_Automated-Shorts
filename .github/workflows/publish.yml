@@ -37,7 +37,7 @@ jobs:
           FORCE_FALLBACK: ${{ inputs.force_fallback }}
       - if: ${{ inputs.dry_run }}
         uses: actions/upload-artifact@v4
-        with: { name: video, path: out/*.mp4, retention-days: 7 }
+        with: { name: video, path: out/*-ep*.mp4, retention-days: 7 }  # final video only, not the stock clips
       - name: save log and plan
         run: |
           git config user.name "youtube-agent"
