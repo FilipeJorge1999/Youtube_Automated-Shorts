@@ -278,24 +278,75 @@ def background(s, seed):
     return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
 
 
-def pexels_clip(query, path, used):
-    """Free stock clip (Pexels license: free, no attribution required). None on any problem: b-roll never blocks a video."""
-    if not (query and os.environ.get("PEXELS_API_KEY")):
+def download(url, path):
+    path.write_bytes(ok(requests.get(url, timeout=300)).content)
+    return path
+
+
+def pexels(query, base, used):
+    if not os.environ.get("PEXELS_API_KEY"):
         return None
-    try:
-        r = requests.get("https://api.pexels.com/videos/search", timeout=60, headers={"Authorization": os.environ["PEXELS_API_KEY"]},
-                         params={"query": query, "orientation": "portrait", "per_page": 8})
-        for v in ok(r).json().get("videos", []):
-            files = [f for f in v["video_files"] if f.get("width") and f["height"] > f["width"] and f["width"] >= 720]
-            if v["id"] in used or not files:
-                continue
+    r = requests.get("https://api.pexels.com/videos/search", timeout=60, headers={"Authorization": os.environ["PEXELS_API_KEY"]},
+                     params={"query": query, "orientation": "portrait", "per_page": 8})
+    for v in ok(r).json().get("videos", []):
+        files = [f for f in v["video_files"] if f.get("width") and f["height"] > f["width"] and f["width"] >= 720]
+        if f"pexels{v['id']}" not in used and files:
+            used.add(f"pexels{v['id']}")
             f = min(files, key=lambda f: (f["width"] < 1080, f["width"]))  # smallest file that is still full HD
-            path.write_bytes(ok(requests.get(f["link"], timeout=300)).content)
-            used.add(v["id"])
-            return path
-    except Exception as e:
-        print("b-roll skipped for", query, ":", e)
+            return "video", download(f["link"], base.with_suffix(".mp4"))
+
+
+def pixabay(query, base, used):
+    if not os.environ.get("PIXABAY_API_KEY"):
+        return None
+    k = {"key": os.environ["PIXABAY_API_KEY"], "q": query[:100], "safesearch": "true", "per_page": 20}
+    hits = ok(requests.get("https://pixabay.com/api/videos/", params=k, timeout=60)).json().get("hits", [])
+    for h in sorted(hits, key=lambda h: h["videos"]["medium"]["height"] < h["videos"]["medium"]["width"]):  # portrait first
+        files = [v for v in h["videos"].values() if v.get("url") and v.get("width", 0) >= 960]
+        if f"pixabay{h['id']}" not in used and files:
+            used.add(f"pixabay{h['id']}")
+            f = min(files, key=lambda f: (f["width"] < 1080, f["width"]))
+            return "video", download(f["url"], base.with_suffix(".mp4"))
+    hits = ok(requests.get("https://pixabay.com/api/", params=k | {"image_type": "photo", "orientation": "vertical"},
+                           timeout=60)).json().get("hits", [])
+    for h in hits:
+        if f"pixabay{h['id']}" not in used:
+            used.add(f"pixabay{h['id']}")
+            return "image", download(h["largeImageURL"], base.with_suffix(".jpg"))
+
+
+def nasa(query, base, used):
+    """NASA image library: public domain, no key. Mostly useful for space topics; empty results elsewhere."""
+    items = ok(requests.get("https://images-api.nasa.gov/search", params={"q": query, "media_type": "image"},
+                            timeout=60)).json()["collection"]["items"]
+    for it in items[:10]:
+        nid = it["data"][0]["nasa_id"]
+        if f"nasa{nid}" in used:
+            continue
+        hrefs = [x["href"] for x in ok(requests.get(f"https://images-api.nasa.gov/asset/{quote(nid)}", timeout=60)).json()["collection"]["items"]]
+        best = next((h for suf in ("~large.jpg", "~orig.jpg", "~medium.jpg") for h in hrefs if h.endswith(suf)), None)
+        if best:
+            used.add(f"nasa{nid}")
+            return "image", download(best.replace("http://", "https://"), base.with_suffix(".jpg"))
+
+
+def broll(query, base, used):
+    """Free stock media for one scene, trying each source in turn. None means: drawn background (never blocks a video)."""
+    for src in (pexels, pixabay, nasa) if query else ():
+        try:
+            if got := src(query, base, used):
+                print(f"b-roll {src.__name__}: {query}")
+                return got + (src.__name__,)
+        except Exception as e:
+            print(f"b-roll {src.__name__} '{query}' failed: {e}")
     return None
+
+
+def cover(img, w, h):
+    """Scale and centre-crop an image to fill w x h."""
+    k = max(w / img.width, h / img.height)
+    img = img.convert("RGB").resize((int(img.width * k) + 1, int(img.height * k) + 1))
+    return img.crop(((img.width - w) // 2, (img.height - h) // 2, (img.width - w) // 2 + w, (img.height - h) // 2 + h))
 
 
 def clip_frames(path, seconds):
@@ -340,9 +391,21 @@ def render(s, sc, ep, voice, spans, path):
     starts = [0] + [a for a, _ in spans[1:]] + [dur]
     color = hexrgb(s["color"])
     bgs = [background(s, ep * 10 + i) for i in range(len(spans))]
-    used = set()
-    clips = [pexels_clip(q, OUT / f"broll{i}.mp4", used) for i, q in enumerate(sc.get("broll") or [None] * len(spans))]
-    print("b-roll scenes:", sum(c is not None for c in clips), "/", len(clips))
+    used, clips, sources, stock = set(), [None] * len(spans), set(), [False] * len(spans)
+    for i, q in enumerate((sc.get("broll") or [None] * len(spans))[:len(spans)]):
+        if m := broll(q, OUT / f"broll{i}", used):
+            kind, media, src = m
+            try:
+                if kind == "image":
+                    bgs[i] = cover(Image.open(media), int(W * 1.1), int(H * 1.1))  # photos get the slow zoom
+                else:
+                    clips[i] = media
+                sources.add({"pexels": "Pexels", "pixabay": "Pixabay", "nasa": "NASA"}[src])
+                stock[i] = True
+            except Exception as e:  # unreadable image: keep the drawn background
+                print("b-roll unreadable:", media, e)
+    print("b-roll scenes:", sum(stock), "/", len(spans))
+    sc["credits"] = sorted(sources)
     dim = Image.new("RGBA", (W, H), (0, 0, 0, 90))  # footage is busy: darken so text stays readable
     heads = []
     for i, h in enumerate(sc["headlines"]):
@@ -383,6 +446,8 @@ def render(s, sc, ep, voice, spans, path):
             z = 1.0 + 0.08 * local + 0.04 * min(1, max(0, (local - 0.5) / 0.08))  # slow zoom + smooth mid-scene push (a visual change every ~3 s, no jump)
             cw, ch = int(bg.width / z / 1.1), int(bg.height / z / 1.1)
             frame = bg.crop(((bg.width - cw) // 2, (bg.height - ch) // 2, (bg.width + cw) // 2, (bg.height + ch) // 2)).resize((W, H)).convert("RGBA")
+            if stock[i]:
+                frame.alpha_composite(dim)
         frame.alpha_composite(shade)
         frame.alpha_composite(pill)
         hd = heads[i]
@@ -437,8 +502,8 @@ def resumable(url, tok, meta, path):
 def youtube_upload(tok, s, sc, ep, path):
     tags = (s["hashtags"] + ["#" + t.replace(" ", "") for t in sc["tags"][:2]])[:5]
     desc = f"{sc['description']}\n\n{s['description_footer'].replace('{next}', str(ep + 1))}\n\n{' '.join(tags)}"
-    if any(OUT.glob("broll*.mp4")):
-        desc += "\nVídeos: Pexels"
+    if sc.get("credits"):
+        desc += "\nImagens: " + ", ".join(sc["credits"])
     v = resumable("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status", tok, {
         "snippet": {"title": sc["title"], "description": desc, "tags": sc["tags"], "categoryId": "27",
                     "defaultLanguage": s["language"], "defaultAudioLanguage": s["language"]},

@@ -32,6 +32,7 @@ jobs:
           DRIVE_INBOX_ID: ${{ vars.DRIVE_INBOX_ID }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           DRY_RUN: ${{ inputs.dry_run }}
           FORCE_FALLBACK: ${{ inputs.force_fallback }}
       - if: ${{ inputs.dry_run }}
