@@ -15,11 +15,30 @@
   "url": "https://youtube.com/shorts/UoM1_latGIo",
   "drive_id": "1qcO7FUItYu6U3j5o3XdfmemQ2FuTWOqf",
   "stats": {
-   "viewCount": 56,
+   "viewCount": 70,
    "likeCount": 1,
    "dislikeCount": 0,
    "favoriteCount": 0,
-   "commentCount": 0
+   "commentCount": 0,
+   "avg_view_pct": 61.24000000000001,
+   "avg_view_s": 26,
+   "subs": 0
   }
+ },
+ {
+  "date": "2026-12-06T01:02+00:00",
+  "series": "e-se",
+  "ep": 7,
+  "language": "pt-PT",
+  "title": "Asteroide: E se caísse no mar? ☄️🌊 #shorts",
+  "topic": "E se um asteroide caísse no Atlântico?",
+  "hook": "E se um asteroide caísse no Atlântico?",
+  "hook_experiment": "Começa com a pergunta 'E se...?'.",
+  "tts": "gemini",
+  "seconds": 36.7,
+  "youtube_id": "wgsZIu3707Q",
+  "privacy": "public",
+  "url": "https://youtube.com/shorts/wgsZIu3707Q",
+  "drive_id": "1WmixDPIPgqWElcrP81Cd7jeKMgv7-kJd"
  }
 ]
