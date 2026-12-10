@@ -27,9 +27,7 @@
     }
   ],
   "queue": {
-    "e-se": [
-      "E se a gravidade fosse metade?"
-    ]
+    "e-se": []
   },
   "hook_experiment": "Começa com a pergunta 'E se...?'.",
   "roi": [],
