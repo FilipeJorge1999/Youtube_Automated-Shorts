@@ -195,15 +195,38 @@ def piper_tts(s, text):
     return trim(pcm_from_file(wav))
 
 
+@functools.cache
+def omnivoice_model(ref, ref_text):
+    import torch
+    from omnivoice import OmniVoice
+    m = OmniVoice.from_pretrained("k2-fsa/OmniVoice", device_map="cpu", dtype=torch.float32)
+    return m, m.create_voice_clone_prompt(ref_audio=ref, ref_text=ref_text)
+
+
+def omnivoice_tts(s, text):
+    # shortcut: OmniVoice weights are CC-BY-NC (non-commercial); switch plan.json "tts" to "gemini" once the channel is monetised
+    import torch
+    m, prompt = omnivoice_model(s["omnivoice_ref"], s["omnivoice_ref_text"])
+    torch.manual_seed(7)  # same voice clone + same seed every sentence and episode: a steady voice
+    a = m.generate(text=text, voice_clone_prompt=prompt, language="pt")[0]
+    return trim((np.clip(a, -1, 1) * 32767).astype(np.int16))
+
+
+TTS = {"omnivoice": omnivoice_tts, "gemini": gemini_tts, "piper": piper_tts}
+
+
 # ---------- audio ----------
 def build_voice(s, sentences):
     """Returns voice track, [(start,end)] seconds per sentence, tts engine used."""
-    engine = s.get("tts", "gemini")
-    try:
-        clips = [(gemini_tts if engine == "gemini" else piper_tts)(s, x) for x in sentences]
-    except Exception as e:  # one voice per video: if Gemini fails anywhere, re-voice everything with free offline Piper
-        print("Gemini TTS failed, using Piper for the whole video:", e)
-        clips, engine = [piper_tts(s, x) for x in sentences], "piper"
+    first = s.get("tts", "gemini")
+    for engine in [first] + [e for e in TTS if e != first]:
+        try:  # one voice per video: if an engine fails anywhere, re-voice everything with the next one
+            clips = [TTS[engine](s, x) for x in sentences]
+            break
+        except Exception as e:
+            print(f"{engine} TTS failed, trying the next engine:", e)
+    else:
+        raise RuntimeError("every TTS engine failed")
     rms = lambda a: np.sqrt(np.mean(a.astype(np.float32) ** 2)) or 1
     target = np.median([rms(a) for a in clips])
     clips = [np.clip(a * (target / rms(a)), -32767, 32767).astype(np.int16) for a in clips]  # same loudness per sentence

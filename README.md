@@ -7,7 +7,7 @@ Publica um YouTube Short de 2 em 2 dias, sozinho, e melhora-se 1x por semana.
 | `make.py`: guião → voz → vídeo → YouTube → Google Drive | GitHub Actions (`.github/workflows/publish.yml`) | 0 créditos Claude; Gemini no nível gratuito |
 | `REVIEW.md`: estatísticas, ROI, novos temas, testes de gancho | tarefa agendada Claude, 1x/semana | 1 execução curta por semana |
 
-Voz: Gemini TTS (grátis); se a quota falhar, Piper offline (pt-PT, grátis). Música original gerada no código.
+Voz: OmniVoice (grátis, offline, clona sempre a mesma voz de `voices/e-se.wav`); se falhar, Gemini TTS, depois Piper. **Atenção:** o modelo OmniVoice é só para uso não comercial (CC-BY-NC). Quando o canal for monetizado, muda `"tts"` para `"gemini"` em `plan.json`. Música original gerada no código.
 Drive: cada MP4 é arquivado na pasta "youtube-agent videos", criada pelo agente. Na pasta `DRIVE_INBOX_ID` podes largar `.txt` com ideias de temas (uma por linha) e `.mp3` de música (tem de ser tua ou livre de direitos).
 
 ## Configuração (uma vez, ~20 min)

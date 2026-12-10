@@ -23,7 +23,10 @@
         "#curiosidades"
       ],
       "description_footer": "Comenta 👇 Subscreve para o EP. {next}!",
-      "piper_voice": "pt_PT-tugão-medium"
+      "piper_voice": "pt_PT-tugão-medium",
+      "tts": "omnivoice",
+      "omnivoice_ref": "voices/e-se.wav",
+      "omnivoice_ref_text": "E se um asteroide caísse no meio do Atlântico? Em poucos minutos, uma onda gigante começaria a viajar em direção a Lisboa."
     }
   ],
   "queue": {

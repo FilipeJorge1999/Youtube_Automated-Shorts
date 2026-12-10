@@ -22,6 +22,10 @@ jobs:
         with: { python-version: "3.12", cache: pip }
       - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg fonts-inter
       - run: pip install -r requirements.txt
+      # free OmniVoice voice (CPU-only torch keeps the install small); its 3 GB model is cached between runs
+      - run: pip install --extra-index-url https://download.pytorch.org/whl/cpu torch torchaudio omnivoice
+      - uses: actions/cache@v4
+        with: { path: ~/.cache/huggingface, key: omnivoice-k2-fsa-v1 }
       - run: python make.py
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
