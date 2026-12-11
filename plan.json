@@ -24,9 +24,10 @@
       ],
       "description_footer": "Comenta 👇 Subscreve para o EP. {next}!",
       "piper_voice": "pt_PT-tugão-medium",
-      "tts": "gemini",
+      "tts": "omnivoice",
       "omnivoice_ref": "voices/e-se.wav",
-      "omnivoice_ref_text": "E se um asteroide caísse no meio do Atlântico? Em poucos minutos, uma onda gigante começaria a viajar em direção a Lisboa."
+      "omnivoice_ref_text": "E se um asteroide caísse no meio do Atlântico? Em poucos minutos, uma onda gigante chegaria a Lisboa.",
+      "omnivoice_speed": 0.7
     }
   ],
   "queue": {

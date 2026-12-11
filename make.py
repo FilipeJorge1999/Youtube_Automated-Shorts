@@ -208,7 +208,7 @@ def omnivoice_tts(s, text):
     import torch
     m, prompt = omnivoice_model(s["omnivoice_ref"], s["omnivoice_ref_text"])
     torch.manual_seed(7)  # same voice clone + same seed every sentence and episode: a steady voice
-    a = m.generate(text=text, voice_clone_prompt=prompt, language="pt")[0]
+    a = m.generate(text=text, voice_clone_prompt=prompt, language="pt", speed=s.get("omnivoice_speed"))[0]
     return trim((np.clip(a, -1, 1) * 32767).astype(np.int16))
 
 
