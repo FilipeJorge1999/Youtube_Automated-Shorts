@@ -1,0 +1,41 @@
+{
+  "engine": "omnivoice",
+  "seconds": 27.0,
+  "sentences": [
+    {
+      "text": "Este é o Filipe.",
+      "start": 0.5,
+      "end": 1.81
+    },
+    {
+      "text": "Tem dezenas de livros e DVDs para vender: na Vinted, na Wallapop e no OLX.",
+      "start": 2.11,
+      "end": 6.72
+    },
+    {
+      "text": "Republicar tudo à mão? Nem pensar.",
+      "start": 7.02,
+      "end": 9.44
+    },
+    {
+      "text": "Então o Filipe, com o Claude, criou um robô.",
+      "start": 9.74,
+      "end": 12.12
+    },
+    {
+      "text": "Corre no portátil lá de casa e, a cada duas horas, o GitHub dá a ordem.",
+      "start": 12.42,
+      "end": 16.22
+    },
+    {
+      "text": "O robô baixa os preços, guarda tudo na Drive e, quando um livro vende num site, tira-o dos outros.",
+      "start": 16.52,
+      "end": 22.8
+    },
+    {
+      "text": "O Filipe? Só embala.",
+      "start": 23.1,
+      "end": 25.2
+    }
+  ]
+}
