@@ -93,7 +93,7 @@
   "url": "https://youtube.com/shorts/91VpZJFIvfM",
   "drive_id": "1b3nj-s_7N1VbUMJmRhXupW0nJCHf-kBU",
   "stats": {
-   "viewCount": 567,
+   "viewCount": 566,
    "likeCount": 4,
    "dislikeCount": 0,
    "favoriteCount": 0,
@@ -114,6 +114,13 @@
   "youtube_id": "3kJXxu-9p8c",
   "privacy": "public",
   "url": "https://youtube.com/shorts/3kJXxu-9p8c",
-  "drive_id": "1NfLInuleust2mGYHVNMe7K2ZjmGrpG9R"
+  "drive_id": "1NfLInuleust2mGYHVNMe7K2ZjmGrpG9R",
+  "stats": {
+   "viewCount": 144,
+   "likeCount": 4,
+   "dislikeCount": 0,
+   "favoriteCount": 0,
+   "commentCount": 0
+  }
  }
 ]
