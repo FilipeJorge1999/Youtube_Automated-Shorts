@@ -15,7 +15,7 @@
   "url": "https://youtube.com/shorts/UoM1_latGIo",
   "drive_id": "1qcO7FUItYu6U3j5o3XdfmemQ2FuTWOqf",
   "stats": {
-   "viewCount": 71,
+   "viewCount": 70,
    "likeCount": 1,
    "dislikeCount": 0,
    "favoriteCount": 0,
@@ -41,7 +41,7 @@
   "url": "https://youtube.com/shorts/wgsZIu3707Q",
   "drive_id": "1WmixDPIPgqWElcrP81Cd7jeKMgv7-kJd",
   "stats": {
-   "viewCount": 484,
+   "viewCount": 483,
    "likeCount": 8,
    "dislikeCount": 0,
    "favoriteCount": 0,
@@ -72,8 +72,8 @@
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "avg_view_pct": 59.75,
-   "avg_view_s": 20,
+   "avg_view_pct": 51.93,
+   "avg_view_s": 17,
    "subs": 0
   }
  },
@@ -93,11 +93,27 @@
   "url": "https://youtube.com/shorts/91VpZJFIvfM",
   "drive_id": "1b3nj-s_7N1VbUMJmRhXupW0nJCHf-kBU",
   "stats": {
-   "viewCount": 370,
-   "likeCount": 1,
+   "viewCount": 567,
+   "likeCount": 4,
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0
   }
+ },
+ {
+  "date": "2026-12-12T10:16+00:00",
+  "series": "e-se",
+  "ep": 10,
+  "language": "pt-PT",
+  "title": "Terra: E se parasse de girar? 🌍🛑 #shorts",
+  "topic": "Terra Parar de Girar",
+  "hook": "E se a Terra parasse de girar agora?",
+  "hook_experiment": "Começa com a pergunta 'E se...?'.",
+  "tts": "omnivoice",
+  "seconds": 25.7,
+  "youtube_id": "3kJXxu-9p8c",
+  "privacy": "public",
+  "url": "https://youtube.com/shorts/3kJXxu-9p8c",
+  "drive_id": "1NfLInuleust2mGYHVNMe7K2ZjmGrpG9R"
  }
 ]
