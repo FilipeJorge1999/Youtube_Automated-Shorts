@@ -140,6 +140,13 @@
   "youtube_id": "ETbYj5Qm2x4",
   "privacy": "public",
   "url": "https://youtube.com/shorts/ETbYj5Qm2x4",
-  "drive_id": "1wnoSI5IwWIufw7F_Dr7svpeOf6H2dWJM"
+  "drive_id": "1wnoSI5IwWIufw7F_Dr7svpeOf6H2dWJM",
+  "stats": {
+   "viewCount": 6,
+   "likeCount": 0,
+   "dislikeCount": 0,
+   "favoriteCount": 0,
+   "commentCount": 0
+  }
  }
 ]
