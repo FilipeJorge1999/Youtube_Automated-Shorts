@@ -20,7 +20,7 @@
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "avg_view_pct": 34.74,
+   "avg_view_pct": 33.26,
    "avg_view_s": 14,
    "subs": 0
   }
@@ -67,12 +67,12 @@
   "url": "https://youtube.com/shorts/DGOshrc85Hg",
   "drive_id": "1hKMq6_kZTydZVtelup29WtjIJimshPob",
   "stats": {
-   "viewCount": 485,
+   "viewCount": 486,
    "likeCount": 4,
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "avg_view_pct": 52.07999999999999,
+   "avg_view_pct": 52.44,
    "avg_view_s": 17,
    "subs": 0
   }
@@ -93,12 +93,12 @@
   "url": "https://youtube.com/shorts/91VpZJFIvfM",
   "drive_id": "1b3nj-s_7N1VbUMJmRhXupW0nJCHf-kBU",
   "stats": {
-   "viewCount": 567,
+   "viewCount": 568,
    "likeCount": 4,
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "avg_view_pct": 51,
+   "avg_view_pct": 50.99,
    "avg_view_s": 17,
    "subs": 2
   }
@@ -119,11 +119,14 @@
   "url": "https://youtube.com/shorts/3kJXxu-9p8c",
   "drive_id": "1NfLInuleust2mGYHVNMe7K2ZjmGrpG9R",
   "stats": {
-   "viewCount": 1023,
+   "viewCount": 1037,
    "likeCount": 13,
    "dislikeCount": 0,
    "favoriteCount": 0,
-   "commentCount": 0
+   "commentCount": 0,
+   "avg_view_pct": 52.42,
+   "avg_view_s": 13,
+   "subs": 2
   }
  },
  {
@@ -142,8 +145,8 @@
   "url": "https://youtube.com/shorts/ETbYj5Qm2x4",
   "drive_id": "1wnoSI5IwWIufw7F_Dr7svpeOf6H2dWJM",
   "stats": {
-   "viewCount": 6,
-   "likeCount": 0,
+   "viewCount": 561,
+   "likeCount": 17,
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0
