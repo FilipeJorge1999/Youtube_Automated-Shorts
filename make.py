@@ -459,7 +459,7 @@ def render(s, sc, ep, voice, spans, path):
     cmd = ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
            "-f", "s16le", "-ar", str(SR), "-ac", "1", "-i", OUT / "voice.raw",
            "-f", "s16le", "-ar", str(SR), "-ac", "1", "-i", OUT / "music.raw",
-           "-filter_complex", "[2]volume=0.22[m];[1][m]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-15:TP=-1.5[a]",
+           "-filter_complex", "[2]volume=0.14[m];[1][m]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-15:TP=-1.5[a]",
            "-map", "0:v", "-map", "[a]", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
            "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-shortest", path]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
