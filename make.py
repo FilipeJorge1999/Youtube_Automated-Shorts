@@ -125,7 +125,7 @@ Tema: {topic or 'escolhe tu um tema novo, muito viral, diferente destes já feit
 Usa só factos bem estabelecidos. Título: {s['title_rule']}
 Responde só JSON: {{"topic": str, "title": str, "description": "2 frases de gancho (as primeiras 125 letras contam)",
 "tags": [5 palavras-chave], "sentences": [7 frases curtas, MÁXIMO {MAX_CHARS - 50} caracteres somando todas], "headlines": [7 textos curtos de 2-5 palavras para o ecrã, um por frase],
-"broll": [7 pesquisas EM INGLÊS de 1-3 palavras para vídeo de stock que ilustre cada frase, concretas e visuais, ex. "asteroid impact", "empty airport"]}}"""
+"broll": [7 pesquisas EM INGLÊS para vídeo de stock que mostre EXATAMENTE o que cada frase diz, cada uma "específica | mais geral", 1-3 palavras concretas e visíveis em cada lado, ex. "asteroid impact | meteor sky", "empty airport | airport terminal"]}}"""
     for _ in range(3):  # Shorts lose viewers fast: ask again until the script fits ~35 s of speech
         sc = llm_json(prompt)
         n = sum(len(x) for x in sc.get("sentences", []))
@@ -322,19 +322,26 @@ def pexels(query, base, used):
             return "video", download(f["link"], base.with_suffix(".mp4"))
 
 
+def relevant(hits, query):
+    """Pixabay ranks by popularity, not by the scene: keep hits whose tags share a query word, best match first."""
+    words = {w for w in re.findall(r"[a-z]+", query.lower()) if len(w) > 2}
+    score = lambda h: len(words & set(re.findall(r"[a-z]+", h.get("tags", "").lower())))
+    return sorted([h for h in hits if score(h)], key=score, reverse=True)
+
+
 def pixabay(query, base, used):
     if not os.environ.get("PIXABAY_API_KEY"):
         return None
     k = {"key": os.environ["PIXABAY_API_KEY"], "q": query[:100], "safesearch": "true", "per_page": 20}
-    hits = ok(requests.get("https://pixabay.com/api/videos/", params=k, timeout=60)).json().get("hits", [])
-    for h in sorted(hits, key=lambda h: h["videos"]["medium"]["height"] < h["videos"]["medium"]["width"]):  # portrait first
+    hits = relevant(ok(requests.get("https://pixabay.com/api/videos/", params=k, timeout=60)).json().get("hits", []), query)
+    for h in sorted(hits, key=lambda h: h["videos"]["medium"]["height"] < h["videos"]["medium"]["width"]):  # stable: best match first, portrait first within it
         files = [v for v in h["videos"].values() if v.get("url") and v.get("width", 0) >= 960]
         if f"pixabay{h['id']}" not in used and files:
             used.add(f"pixabay{h['id']}")
             f = min(files, key=lambda f: (f["width"] < 1080, f["width"]))
             return "video", download(f["url"], base.with_suffix(".mp4"))
-    hits = ok(requests.get("https://pixabay.com/api/", params=k | {"image_type": "photo", "orientation": "vertical"},
-                           timeout=60)).json().get("hits", [])
+    hits = relevant(ok(requests.get("https://pixabay.com/api/", params=k | {"image_type": "photo", "orientation": "vertical"},
+                                    timeout=60)).json().get("hits", []), query)
     for h in hits:
         if f"pixabay{h['id']}" not in used:
             used.add(f"pixabay{h['id']}")
@@ -358,13 +365,14 @@ def nasa(query, base, used):
 
 def broll(query, base, used):
     """Free stock media for one scene, trying each source in turn. None means: drawn background (never blocks a video)."""
-    for src in (pexels, pixabay, nasa) if query else ():
-        try:
-            if got := src(query, base, used):
-                print(f"b-roll {src.__name__}: {query}")
-                return got + (src.__name__,)
-        except Exception as e:
-            print(f"b-roll {src.__name__} '{query}' failed: {e}")
+    for q in [x.strip() for x in (query or "").split("|") if x.strip()]:  # "specific | broader": exact match first
+        for src in (pexels, pixabay, nasa):
+            try:
+                if got := src(q, base, used):
+                    print(f"b-roll {src.__name__}: {q}")
+                    return got + (src.__name__,)
+            except Exception as e:
+                print(f"b-roll {src.__name__} '{q}' failed: {e}")
     return None
 
 
