@@ -125,6 +125,7 @@ Tema: {topic or 'escolhe tu um tema novo, muito viral, diferente destes já feit
 Usa só factos bem estabelecidos. Título: {s['title_rule']}
 Responde só JSON: {{"topic": str, "title": str, "description": "2 frases de gancho (as primeiras 125 letras contam)",
 "tags": [5 palavras-chave], "sentences": [7 frases curtas, MÁXIMO {MAX_CHARS - 50} caracteres somando todas], "headlines": [7 textos curtos de 2-5 palavras para o ecrã, um por frase],
+"visuals": [7 descrições EM INGLÊS (15-30 palavras) de um plano de vídeo vertical cinematográfico que mostre EXATAMENTE o que cada frase diz: sujeito, ação, cenário, luz; sem texto, logótipos nem pessoas famosas],
 "broll": [7 pesquisas EM INGLÊS para vídeo de stock que mostre EXATAMENTE o que cada frase diz, cada uma "específica | mais geral", 1-3 palavras concretas e visíveis em cada lado, ex. "asteroid impact | meteor sky", "empty airport | airport terminal"]}}"""
     for _ in range(3):  # Shorts lose viewers fast: ask again until the script fits ~35 s of speech
         sc = llm_json(prompt)
@@ -363,6 +364,64 @@ def nasa(query, base, used):
             return "image", download(best.replace("http://", "https://"), base.with_suffix(".jpg"))
 
 
+# ---------- AI clips (Wan2GP on Kaggle's free GPU) ----------
+def kaggle(method, body):
+    r = requests.post("https://api.kaggle.com/v1/kernels.KernelsApiService/" + method, json=body, timeout=120,
+                      headers={"Authorization": f"Bearer {os.environ['KAGGLE_API_TOKEN']}"})
+    return ok(r).json()
+
+
+def ai_clips_start(sc):
+    """Starts one Kaggle GPU job that renders a clip per scene; returns a handle, or None (stock media then)."""
+    if not (os.environ.get("KAGGLE_API_TOKEN") and os.environ.get("KAGGLE_USERNAME")):
+        return None
+    prompts = [v or (b or "").split("|")[0] for v, b in zip(sc.get("visuals") or [None] * len(sc["sentences"]), sc["broll"])]
+    prompts = [p.strip() + ", cinematic, vertical video" if p and p.strip() else "abstract soft light, cinematic" for p in prompts]
+    run = datetime.datetime.now(datetime.UTC).strftime("%Y%m%d%H%M")
+    text = (ROOT / "kaggle" / "wan2gp_job.py").read_text().replace('"RUN_ID"', json.dumps(run)).replace(
+        "PROMPTS = []", f"PROMPTS = {json.dumps(prompts)}")
+    try:
+        r = kaggle("SaveKernel", {"slug": f"{os.environ['KAGGLE_USERNAME']}/eses-clips", "newTitle": "eses-clips",
+                                  "text": text, "language": "python", "kernelType": "script", "isPrivate": True,
+                                  "enableGpu": True, "enableInternet": True, "machineShape": "NvidiaTeslaT4"})
+        if r.get("error"):
+            raise RuntimeError(r["error"])
+    except Exception as e:  # AI clips are a bonus: never block an episode
+        print("AI clips not started:", e)
+        return None
+    print("AI clips started:", run, prompts)
+    return {"run": run, "n": len(prompts), "t": time.time()}
+
+
+def ai_clips_wait(job, limit=100 * 60):
+    """Waits for the Kaggle job, downloads finished clips. Returns [path or None] per scene."""
+    if not job:
+        return []
+    who = {"userName": os.environ["KAGGLE_USERNAME"], "kernelSlug": "eses-clips"}
+    seen_running = False
+    while time.time() - job["t"] < limit:
+        try:
+            st = kaggle("GetKernelSessionStatus", who).get("status", "")
+        except Exception as e:
+            print("Kaggle status failed:", e)
+            st = ""
+        seen_running |= st in ("QUEUED", "RUNNING")
+        if st and st not in ("QUEUED", "RUNNING") and (seen_running or time.time() - job["t"] > 300):
+            print("Kaggle job:", st)
+            break
+        time.sleep(60)
+    out = [None] * job["n"]
+    try:
+        for f in kaggle("ListKernelSessionOutput", who).get("files", []):
+            m = re.fullmatch(rf"clips/{job['run']}_(\d+)\.mp4", f.get("fileName", ""))  # this run only, never an old episode's
+            if m and int(m[1]) < job["n"]:
+                out[int(m[1])] = download(f["url"], OUT / f"ai{m[1]}.mp4")
+    except Exception as e:
+        print("AI clips download failed:", e)
+    print("AI clips:", sum(x is not None for x in out), "/", job["n"])
+    return out
+
+
 def broll(query, base, used, ai=None):
     """Free stock media for one scene, trying each source in turn. None means: drawn background (never blocks a video).
     ai: {keyword: clip path} of our own Wan2GP clips (plan.json "ai_clips"); a scene whose query has the keyword uses it."""
@@ -433,7 +492,8 @@ def render(s, sc, ep, voice, spans, path):
     bgs = [background(s, ep * 10 + i) for i in range(len(spans))]
     used, clips, sources, stock = set(), [None] * len(spans), set(), [False] * len(spans)
     for i, q in enumerate((sc.get("broll") or [None] * len(spans))[:len(spans)]):
-        if m := broll(q, OUT / f"broll{i}", used, s.get("ai_clips")):
+        ai = (sc.get("ai_media") or [])[i:i + 1]
+        if m := (("video", ai[0], "wan2gp") if ai and ai[0] else broll(q, OUT / f"broll{i}", used, s.get("ai_clips"))):
             kind, media, src = m
             try:
                 if kind == "image":
@@ -634,7 +694,9 @@ def main():
     queue = plan["queue"].setdefault(s["id"], [])
     topic = queue[0] if queue else None
     sc = write_script(s, topic, ep, [e["title"] for e in log if e["series"] == s["id"]], plan.get("hook_experiment", ""))
+    job = ai_clips_start(sc)  # the GPU job runs on Kaggle while the voice is made here
     voice, spans, engine = build_voice(s, sc["sentences"])
+    sc["ai_media"] = ai_clips_wait(job)
     path = OUT / f"{s['id']}-ep{ep}.mp4"
     render(s, sc, ep, voice, spans, path)
     print("rendered", path, f"{len(voice) / SR:.1f}s")
