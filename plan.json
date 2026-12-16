@@ -34,9 +34,7 @@
     }
   ],
   "queue": {
-    "e-se": [
-      "E se as abelhas desaparecessem?"
-    ]
+    "e-se": []
   },
   "hook_experiment": "Começa com a pergunta 'E se...?'.",
   "roi": [],
