@@ -228,8 +228,8 @@ def build_voice(s, sentences):
     else:
         raise RuntimeError("every TTS engine failed")
     rms = lambda a: np.sqrt(np.mean(a.astype(np.float32) ** 2)) or 1
-    target = np.median([rms(a) for a in clips])
-    clips = [np.clip(a * (target / rms(a)), -32767, 32767).astype(np.int16) for a in clips]  # same loudness per sentence
+    # fixed speech level for every engine, so the music sits at the same distance under any voice
+    clips = [np.clip(a * (VOICE_RMS / rms(a)), -32767, 32767).astype(np.int16) for a in clips]
     parts, spans, t = [np.zeros(SR // 2, np.int16)], [], 0.5
     for a in clips:
         spans.append((t, t + len(a) / SR))
@@ -237,6 +237,9 @@ def build_voice(s, sentences):
         t += len(a) / SR + 0.3
     parts.append(np.zeros(int(SR * 1.5), np.int16))
     return np.concatenate(parts), spans, engine
+
+
+VOICE_RMS = 2600  # about -22 dBFS while speaking
 
 
 def music(seconds):
@@ -251,7 +254,7 @@ def music(seconds):
             break
         tt = t[a:b] - t[a]
         env = np.minimum(1, tt / 0.6) * np.minimum(1, (chord_len - tt) / 0.6)
-        out[a:b] += env * sum(np.sin(2 * np.pi * root * r * tt) for r in (1, 1.26, 1.5, 0.5)) / 4
+        out[a:b] += env * sum(np.sin(2 * np.pi * root * r * tt) for r in (1, 1.26, 1.5, 0.5, 2, 3)) / 6  # 2x and 3x partials: audible on phone speakers
     beat = (t % (60 / 96))
     out += 0.6 * np.sin(2 * np.pi * 55 * beat) * np.exp(-beat * 18)
     return (out / np.abs(out).max() * 20000).astype(np.int16)
@@ -448,7 +451,7 @@ def render(s, sc, ep, voice, spans, path):
     cmd = ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
            "-f", "s16le", "-ar", str(SR), "-ac", "1", "-i", OUT / "voice.raw",
            "-f", "s16le", "-ar", str(SR), "-ac", "1", "-i", OUT / "music.raw",
-           "-filter_complex", "[2]volume=0.18[m];[1][m]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-15:TP=-1.5[a]",
+           "-filter_complex", "[2]volume=0.22[m];[1][m]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-15:TP=-1.5[a]",
            "-map", "0:v", "-map", "[a]", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
            "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-shortest", path]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
