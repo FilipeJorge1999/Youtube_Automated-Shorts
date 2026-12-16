@@ -166,6 +166,13 @@
   "youtube_id": "7Z1Pwlb6XLc",
   "privacy": "public",
   "url": "https://youtube.com/shorts/7Z1Pwlb6XLc",
-  "drive_id": "1FcplEl5zcE5CZLjvuLxGyDH1IgtwKfWE"
+  "drive_id": "1FcplEl5zcE5CZLjvuLxGyDH1IgtwKfWE",
+  "stats": {
+   "viewCount": 1,
+   "likeCount": 0,
+   "dislikeCount": 0,
+   "favoriteCount": 0,
+   "commentCount": 0
+  }
  }
 ]
