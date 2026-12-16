@@ -1,0 +1,11 @@
+{
+  "id": "KAGGLE_USER/wan2gp-test",
+  "title": "wan2gp-test",
+  "code_file": "wan2gp_test.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "accelerator": "nvidiaTeslaT4"
+}
