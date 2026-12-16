@@ -363,9 +363,15 @@ def nasa(query, base, used):
             return "image", download(best.replace("http://", "https://"), base.with_suffix(".jpg"))
 
 
-def broll(query, base, used):
-    """Free stock media for one scene, trying each source in turn. None means: drawn background (never blocks a video)."""
+def broll(query, base, used, ai=None):
+    """Free stock media for one scene, trying each source in turn. None means: drawn background (never blocks a video).
+    ai: {keyword: clip path} of our own Wan2GP clips (plan.json "ai_clips"); a scene whose query has the keyword uses it."""
     for q in [x.strip() for x in (query or "").split("|") if x.strip()]:  # "specific | broader": exact match first
+        for word, clip in (ai or {}).items():
+            if word in q.lower() and clip not in used and pathlib.Path(clip).exists():
+                used.add(clip)
+                print(f"b-roll wan2gp: {q}")
+                return "video", pathlib.Path(clip), "wan2gp"
         for src in (pexels, pixabay, nasa):
             try:
                 if got := src(q, base, used):
@@ -427,14 +433,14 @@ def render(s, sc, ep, voice, spans, path):
     bgs = [background(s, ep * 10 + i) for i in range(len(spans))]
     used, clips, sources, stock = set(), [None] * len(spans), set(), [False] * len(spans)
     for i, q in enumerate((sc.get("broll") or [None] * len(spans))[:len(spans)]):
-        if m := broll(q, OUT / f"broll{i}", used):
+        if m := broll(q, OUT / f"broll{i}", used, s.get("ai_clips")):
             kind, media, src = m
             try:
                 if kind == "image":
                     bgs[i] = cover(Image.open(media), int(W * 1.1), int(H * 1.1))  # photos get the slow zoom
                 else:
                     clips[i] = media
-                sources.add({"pexels": "Pexels", "pixabay": "Pixabay", "nasa": "NASA"}[src])
+                sources.add({"pexels": "Pexels", "pixabay": "Pixabay", "nasa": "NASA", "wan2gp": "IA (Wan 2.2)"}[src])
                 stock[i] = True
             except Exception as e:  # unreadable image: keep the drawn background
                 print("b-roll unreadable:", media, e)
@@ -542,7 +548,7 @@ def youtube_upload(tok, s, sc, ep, path):
         "snippet": {"title": sc["title"], "description": desc, "tags": sc["tags"], "categoryId": "27",
                     "defaultLanguage": s["language"], "defaultAudioLanguage": s["language"]},
         "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False,
-                   "containsSyntheticMedia": s.get("ai_disclosure", False)}}, path)
+                   "containsSyntheticMedia": s.get("ai_disclosure", False) or "IA (Wan 2.2)" in sc.get("credits", [])}}, path)
     # Unaudited API projects get forced to private by YouTube; record what we actually got.
     return v["id"], v["status"]["privacyStatus"]
 
