@@ -119,12 +119,12 @@
   "url": "https://youtube.com/shorts/3kJXxu-9p8c",
   "drive_id": "1NfLInuleust2mGYHVNMe7K2ZjmGrpG9R",
   "stats": {
-   "viewCount": 1036,
+   "viewCount": 1037,
    "likeCount": 13,
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "avg_view_pct": 52.42,
+   "avg_view_pct": 52.71,
    "avg_view_s": 13,
    "subs": 2
   }
@@ -145,11 +145,27 @@
   "url": "https://youtube.com/shorts/ETbYj5Qm2x4",
   "drive_id": "1wnoSI5IwWIufw7F_Dr7svpeOf6H2dWJM",
   "stats": {
-   "viewCount": 568,
+   "viewCount": 609,
    "likeCount": 17,
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0
   }
+ },
+ {
+  "date": "2026-12-16T09:07+00:00",
+  "series": "e-se",
+  "ep": 12,
+  "language": "pt-PT",
+  "title": "Sol: E se apagasse? ☀️❄️ #shorts",
+  "topic": "Sol apagado",
+  "hook": "E se o Sol se apagasse agora?",
+  "hook_experiment": "Começa com a pergunta 'E se...?'.",
+  "tts": "omnivoice",
+  "seconds": 24.4,
+  "youtube_id": "7Z1Pwlb6XLc",
+  "privacy": "public",
+  "url": "https://youtube.com/shorts/7Z1Pwlb6XLc",
+  "drive_id": "1FcplEl5zcE5CZLjvuLxGyDH1IgtwKfWE"
  }
 ]
