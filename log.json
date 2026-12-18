@@ -171,11 +171,14 @@
   "url": "https://youtube.com/shorts/7Z1Pwlb6XLc",
   "drive_id": "1FcplEl5zcE5CZLjvuLxGyDH1IgtwKfWE",
   "stats": {
-   "viewCount": 466,
+   "viewCount": 467,
    "likeCount": 6,
    "dislikeCount": 0,
    "favoriteCount": 0,
-   "commentCount": 0
+   "commentCount": 0,
+   "avg_view_pct": 44.31,
+   "avg_view_s": 11,
+   "subs": 1
   }
  },
  {
@@ -194,11 +197,30 @@
   "url": "https://youtube.com/shorts/svhnKhXhkmQ",
   "drive_id": "1hxPfb_N2kCiEZaC1k-olfs3oNbrznSjd",
   "stats": {
-   "viewCount": 58,
+   "viewCount": 70,
    "likeCount": 0,
    "dislikeCount": 0,
    "favoriteCount": 0,
-   "commentCount": 0
+   "commentCount": 0,
+   "avg_view_pct": 35.3,
+   "avg_view_s": 9,
+   "subs": 0
   }
+ },
+ {
+  "date": "2026-12-18T23:01+00:00",
+  "series": "e-se",
+  "ep": 14,
+  "language": "pt-PT",
+  "title": "Oceanos: E se secassem de repente? 🌊🏜️ #shorts",
+  "topic": "Oceanos secam",
+  "hook": "E se toda a água dos oceanos secasse?",
+  "hook_experiment": "Começa com a pergunta 'E se...?'.",
+  "tts": "omnivoice",
+  "seconds": 27.2,
+  "youtube_id": "SG2JqG3MBZg",
+  "privacy": "public",
+  "url": "https://youtube.com/shorts/SG2JqG3MBZg",
+  "drive_id": "1xYNOTVwZFuL4H2TKD8z888oER_rINj1v"
  }
 ]
