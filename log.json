@@ -221,6 +221,13 @@
   "youtube_id": "SG2JqG3MBZg",
   "privacy": "public",
   "url": "https://youtube.com/shorts/SG2JqG3MBZg",
-  "drive_id": "1xYNOTVwZFuL4H2TKD8z888oER_rINj1v"
+  "drive_id": "1xYNOTVwZFuL4H2TKD8z888oER_rINj1v",
+  "stats": {
+   "viewCount": 56,
+   "likeCount": 2,
+   "dislikeCount": 0,
+   "favoriteCount": 0,
+   "commentCount": 0
+  }
  }
 ]
