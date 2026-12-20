@@ -72,7 +72,7 @@
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "avg_view_pct": 52.18000000000001,
+   "avg_view_pct": 52.44,
    "avg_view_s": 17,
    "subs": 0
   }
@@ -98,7 +98,7 @@
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "avg_view_pct": 51.27,
+   "avg_view_pct": 50.99,
    "avg_view_s": 17,
    "subs": 2
   }
@@ -124,7 +124,7 @@
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "avg_view_pct": 53.09,
+   "avg_view_pct": 52.95000000000001,
    "avg_view_s": 13,
    "subs": 2
   }
@@ -150,7 +150,7 @@
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "avg_view_pct": 59.050000000000004,
+   "avg_view_pct": 58.86,
    "avg_view_s": 15,
    "subs": 3
   }
@@ -197,12 +197,12 @@
   "url": "https://youtube.com/shorts/svhnKhXhkmQ",
   "drive_id": "1hxPfb_N2kCiEZaC1k-olfs3oNbrznSjd",
   "stats": {
-   "viewCount": 58,
+   "viewCount": 61,
    "likeCount": 0,
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "avg_view_pct": 36.18,
+   "avg_view_pct": 33.43,
    "avg_view_s": 9,
    "subs": 0
   }
@@ -223,11 +223,30 @@
   "url": "https://youtube.com/shorts/SG2JqG3MBZg",
   "drive_id": "1xYNOTVwZFuL4H2TKD8z888oER_rINj1v",
   "stats": {
-   "viewCount": 77,
+   "viewCount": 83,
    "likeCount": 1,
    "dislikeCount": 0,
    "favoriteCount": 0,
-   "commentCount": 0
+   "commentCount": 0,
+   "avg_view_pct": 81.09,
+   "avg_view_s": 22,
+   "subs": 1
   }
+ },
+ {
+  "date": "2026-12-20T22:37+00:00",
+  "series": "e-se",
+  "ep": 15,
+  "language": "pt-PT",
+  "title": "Vulcões: E se acordassem todos? 🌋💥 #shorts",
+  "topic": "Vulcões",
+  "hook": "E se todos os 1500 vulcões acordassem hoje?",
+  "hook_experiment": "Começa com a pergunta 'E se...?'.",
+  "tts": "omnivoice",
+  "seconds": 25.8,
+  "youtube_id": "fgC-9ASiuIE",
+  "privacy": "public",
+  "url": "https://youtube.com/shorts/fgC-9ASiuIE",
+  "drive_id": "1x4sg7GpdEjpZaz4PNJzbLMrhogzCzRD6"
  }
 ]
