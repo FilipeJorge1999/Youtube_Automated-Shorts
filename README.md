@@ -1,6 +1,6 @@
 # YouTube agent
 
-Publica um YouTube Short de 2 em 2 dias, sozinho, e melhora-se 1x por semana.
+Publica um YouTube Short por dia, sozinho, e melhora-se 1x por semana.
 
 | Parte | Onde corre | Custo |
 |---|---|---|

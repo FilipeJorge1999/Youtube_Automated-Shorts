@@ -15,7 +15,7 @@
       "first_episode": 6,
       "voice": "Algieba",
       "voice_style": "calmly and warmly, at a relaxed pace, in European Portuguese with a Lisbon accent (not Brazilian)",
-      "style": "Série 'E se...?' em português europeu (usa 'tu', nunca 'você'). 7 frases curtas, ~450-500 caracteres no total (~35 s). Frase 1: gancho 'E se ...?'. Frases 2-6: um facto verdadeiro e surpreendente cada, com números. Frase 7: pergunta para os comentários + 'Comenta, e subscreve para o episódio {next}.' Sem exageros falsos.",
+      "style": "Série 'E se...?' em português europeu (usa 'tu', nunca 'você'). 7 frases curtas, ~450-500 caracteres no total (~35 s). Frase 1: gancho 'E se ...?'. Frases 2-6: um facto verdadeiro e surpreendente cada, com números. Frase 7: pergunta para os comentários + 'Comenta, e subscreve para o episódio {next}.' Sem exageros falsos. Temas: espaço, planetas, estrelas, física extrema (é o que este público vê: EP7-12 deram 470-1040 views; internet, abelhas, oceanos e vulcões deram menos de 100).",
       "title_rule": "'E se ...? ' + 2 emojis + ' #shorts', máximo 40 caracteres antes de #shorts, palavra-chave do tema primeiro.",
       "hashtags": [
         "#ese",
@@ -34,7 +34,15 @@
     }
   ],
   "queue": {
-    "e-se": []
+    "e-se": [
+      "E se caísses num buraco negro?",
+      "E se a Terra tivesse anéis como Saturno?",
+      "E se Júpiter se tornasse uma estrela?",
+      "E se a Lua estivesse duas vezes mais perto?",
+      "E se vivesses um ano em Marte?",
+      "E se a luz fosse muito mais lenta?",
+      "E se vivesses em Vénus?"
+    ]
   },
   "hook_experiment": "Começa com a pergunta 'E se...?'.",
   "roi": [],

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One run of the agent: stats -> Drive inbox -> pick series/topic -> script -> voice -> video -> YouTube -> Drive -> log.
 
-Runs every 2 days in GitHub Actions. Without Google OAuth env vars it only renders out/<file>.mp4 (local test).
+Runs daily in GitHub Actions. Without Google OAuth env vars it only renders out/<file>.mp4 (local test).
 """
 import base64, datetime, functools, json, os, pathlib, random, re, subprocess, time
 import numpy as np, requests
@@ -673,7 +673,7 @@ def refresh_stats(tok, log):
 
 def too_soon(last, now=None):
     now = now or datetime.datetime.now(datetime.UTC)
-    return now - datetime.datetime.fromisoformat(last) < datetime.timedelta(hours=40)
+    return now - datetime.datetime.fromisoformat(last) < datetime.timedelta(hours=20)
 
 
 # ---------- main ----------
@@ -689,7 +689,7 @@ def main():
     if os.environ.get("STATS_ONLY") == "true":
         return
     if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and log and too_soon(log[-1]["date"]):
-        print("Last video", log[-1]["date"], "is under 40 h old: keeping the every-2-days rhythm, nothing to do.")
+        print("Last video", log[-1]["date"], "is under 20 h old: one video a day, nothing to do.")
         return
     try:  # Google refuses YouTube and Drive scopes in one consent, so 2 tokens; Drive is optional, never blocks a video
         drive_tok = google_token("GOOGLE_DRIVE_TOKEN")
