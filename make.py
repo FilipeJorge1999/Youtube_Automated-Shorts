@@ -652,6 +652,7 @@ def refresh_stats(tok, log):
         e = next(e for e in log if e.get("youtube_id") == v["id"])
         e["stats"] = {k: int(x) for k, x in v["statistics"].items() if x.isdigit()}
         e["privacy"] = v["status"]["privacyStatus"]
+        e["ai_label"] = v["status"].get("containsSyntheticMedia", False)
     try:  # retention = best signal for hook quality; optional
         r = requests.get("https://youtubeanalytics.googleapis.com/v2/reports", headers=h, timeout=60, params={
             "ids": "channel==MINE", "startDate": "2020-01-01", "endDate": datetime.date.today().isoformat(),
@@ -659,6 +660,13 @@ def refresh_stats(tok, log):
             "filters": "video==" + ",".join(ids)}).json()
         for vid, pct, avd, subs in r.get("rows", []):
             next(e for e in log if e.get("youtube_id") == vid)["stats"].update(avg_view_pct=pct, avg_view_s=avd, subs=subs)
+        for e in log[-8:]:  # where views come from: a collapse of SHORTS means YouTube stopped pushing the video
+            if e.get("youtube_id"):
+                r = requests.get("https://youtubeanalytics.googleapis.com/v2/reports", headers=h, timeout=60, params={
+                    "ids": "channel==MINE", "startDate": "2020-01-01", "endDate": datetime.date.today().isoformat(),
+                    "metrics": "views", "dimensions": "insightTrafficSourceType", "filters": "video==" + e["youtube_id"]}).json()
+                e["stats"]["sources"] = dict(r.get("rows", []))
+                print("ep", e["ep"], e.get("ai_label"), e["stats"].get("viewCount"), e["stats"]["sources"], r.get("error", ""))
     except Exception as e:
         print("analytics skipped:", e)
 
@@ -678,6 +686,8 @@ def main():
     if tok:  # also on skip days, so the weekly review sees fresh numbers
         refresh_stats(tok, log)
         log_path.write_text(json.dumps(log, ensure_ascii=False, indent=1))
+    if os.environ.get("STATS_ONLY") == "true":
+        return
     if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and log and too_soon(log[-1]["date"]):
         print("Last video", log[-1]["date"], "is under 40 h old: keeping the every-2-days rhythm, nothing to do.")
         return
