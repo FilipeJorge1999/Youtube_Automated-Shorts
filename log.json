@@ -76,14 +76,7 @@
    "commentCount": 0,
    "avg_view_pct": 52.44,
    "avg_view_s": 17,
-   "subs": 0,
-   "sources": {
-    "NO_LINK_OTHER": 0,
-    "YT_CHANNEL": 2,
-    "YT_SEARCH": 9,
-    "YT_OTHER_PAGE": 2,
-    "SHORTS": 472
-   }
+   "subs": 0
   },
   "ai_label": false
  },
@@ -326,6 +319,15 @@
   "youtube_id": "p7mntLFlsy8",
   "privacy": "public",
   "url": "https://youtube.com/shorts/p7mntLFlsy8",
-  "drive_id": "1JeV49tLH5KKWvThT7TlytTXhkgFQmeKe"
+  "drive_id": "1JeV49tLH5KKWvThT7TlytTXhkgFQmeKe",
+  "stats": {
+   "viewCount": 12,
+   "likeCount": 0,
+   "dislikeCount": 0,
+   "favoriteCount": 0,
+   "commentCount": 0,
+   "sources": {}
+  },
+  "ai_label": false
  }
 ]
