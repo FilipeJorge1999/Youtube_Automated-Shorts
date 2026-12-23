@@ -198,7 +198,7 @@
   "url": "https://youtube.com/shorts/7Z1Pwlb6XLc",
   "drive_id": "1FcplEl5zcE5CZLjvuLxGyDH1IgtwKfWE",
   "stats": {
-   "viewCount": 468,
+   "viewCount": 467,
    "likeCount": 6,
    "dislikeCount": 0,
    "favoriteCount": 0,
@@ -232,7 +232,7 @@
   "url": "https://youtube.com/shorts/svhnKhXhkmQ",
   "drive_id": "1hxPfb_N2kCiEZaC1k-olfs3oNbrznSjd",
   "stats": {
-   "viewCount": 59,
+   "viewCount": 58,
    "likeCount": 0,
    "dislikeCount": 0,
    "favoriteCount": 0,
@@ -241,7 +241,7 @@
    "avg_view_s": 9,
    "subs": 0,
    "sources": {
-    "YT_CHANNEL": 14,
+    "YT_CHANNEL": 5,
     "YT_SEARCH": 2,
     "SHORTS": 54
    }
@@ -264,18 +264,19 @@
   "url": "https://youtube.com/shorts/SG2JqG3MBZg",
   "drive_id": "1xYNOTVwZFuL4H2TKD8z888oER_rINj1v",
   "stats": {
-   "viewCount": 76,
+   "viewCount": 75,
    "likeCount": 1,
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "avg_view_pct": 81.09,
-   "avg_view_s": 22,
+   "avg_view_pct": 88.31,
+   "avg_view_s": 24,
    "subs": 1,
    "sources": {
     "NO_LINK_OTHER": 0,
+    "YT_CHANNEL": 6,
     "YT_SEARCH": 1,
-    "SHORTS": 77
+    "SHORTS": 74
    }
   },
   "ai_label": false
@@ -296,7 +297,7 @@
   "url": "https://youtube.com/shorts/fgC-9ASiuIE",
   "drive_id": "1x4sg7GpdEjpZaz4PNJzbLMrhogzCzRD6",
   "stats": {
-   "viewCount": 3,
+   "viewCount": 2,
    "likeCount": 0,
    "dislikeCount": 0,
    "favoriteCount": 0,
@@ -321,7 +322,7 @@
   "url": "https://youtube.com/shorts/p7mntLFlsy8",
   "drive_id": "1JeV49tLH5KKWvThT7TlytTXhkgFQmeKe",
   "stats": {
-   "viewCount": 12,
+   "viewCount": 14,
    "likeCount": 0,
    "dislikeCount": 0,
    "favoriteCount": 0,
@@ -329,5 +330,21 @@
    "sources": {}
   },
   "ai_label": false
+ },
+ {
+  "date": "2026-12-23T00:03+00:00",
+  "series": "e-se",
+  "ep": 17,
+  "language": "pt-PT",
+  "title": "E se a Terra tivesse anéis? 🪐✨ #shorts",
+  "topic": "E se a Terra tivesse anéis como Saturno?",
+  "hook": "E se a Terra tivesse anéis?",
+  "hook_experiment": "Começa com a pergunta 'E se...?'.",
+  "tts": "omnivoice",
+  "seconds": 24.8,
+  "youtube_id": "uGvOrlZzYMQ",
+  "privacy": "public",
+  "url": "https://youtube.com/shorts/uGvOrlZzYMQ",
+  "drive_id": "1l9o_mzaaZ-gxa3InQoq6jts-FEJ0_ze4"
  }
 ]
