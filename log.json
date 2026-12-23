@@ -201,7 +201,7 @@
    "subs": 1,
    "sources": {
     "NO_LINK_OTHER": 0,
-    "YT_CHANNEL": 2,
+    "YT_CHANNEL": 3,
     "YT_SEARCH": 21,
     "YT_OTHER_PAGE": 1,
     "SHORTS": 443
@@ -230,11 +230,11 @@
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "avg_view_pct": 33.43,
+   "avg_view_pct": 36.18,
    "avg_view_s": 9,
    "subs": 0,
    "sources": {
-    "YT_CHANNEL": 5,
+    "YT_CHANNEL": 6,
     "YT_SEARCH": 2,
     "SHORTS": 54
    }
@@ -267,7 +267,7 @@
    "subs": 1,
    "sources": {
     "NO_LINK_OTHER": 0,
-    "YT_CHANNEL": 6,
+    "YT_CHANNEL": 7,
     "YT_SEARCH": 1,
     "SHORTS": 74
    }
@@ -290,12 +290,17 @@
   "url": "https://youtube.com/shorts/fgC-9ASiuIE",
   "drive_id": "1x4sg7GpdEjpZaz4PNJzbLMrhogzCzRD6",
   "stats": {
-   "viewCount": 2,
+   "viewCount": 0,
    "likeCount": 0,
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "sources": {}
+   "avg_view_pct": 48.33,
+   "avg_view_s": 12,
+   "subs": 0,
+   "sources": {
+    "YT_CHANNEL": 3
+   }
   },
   "ai_label": false
  },
@@ -315,12 +320,18 @@
   "url": "https://youtube.com/shorts/p7mntLFlsy8",
   "drive_id": "1JeV49tLH5KKWvThT7TlytTXhkgFQmeKe",
   "stats": {
-   "viewCount": 14,
+   "viewCount": 19,
    "likeCount": 0,
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "sources": {}
+   "avg_view_pct": 35.41,
+   "avg_view_s": 9,
+   "subs": 0,
+   "sources": {
+    "YT_OTHER_PAGE": 1,
+    "SHORTS": 12
+   }
   },
   "ai_label": false
  },
@@ -340,7 +351,7 @@
   "url": "https://youtube.com/shorts/uGvOrlZzYMQ",
   "drive_id": "1l9o_mzaaZ-gxa3InQoq6jts-FEJ0_ze4",
   "stats": {
-   "viewCount": 194,
+   "viewCount": 336,
    "likeCount": 7,
    "dislikeCount": 0,
    "favoriteCount": 0,
@@ -348,5 +359,21 @@
    "sources": {}
   },
   "ai_label": false
+ },
+ {
+  "date": "2026-12-23T23:54+00:00",
+  "series": "e-se",
+  "ep": 18,
+  "language": "pt-PT",
+  "title": "E se Júpiter Virasse Estrela? 🌟🪐 #shorts",
+  "topic": "E se Júpiter se tornasse uma estrela?",
+  "hook": "E se Júpiter se tornasse numa estrela?",
+  "hook_experiment": "Começa com a pergunta 'E se...?'.",
+  "tts": "omnivoice",
+  "seconds": 24.5,
+  "youtube_id": "1mZBL2jb9cQ",
+  "privacy": "public",
+  "url": "https://youtube.com/shorts/1mZBL2jb9cQ",
+  "drive_id": "1MoUFcIcuiqqqQzemcV4Gikdc-Di6J8bc"
  }
 ]
