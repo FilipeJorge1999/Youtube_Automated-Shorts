@@ -130,14 +130,7 @@
    "commentCount": 0,
    "avg_view_pct": 52.95000000000001,
    "avg_view_s": 13,
-   "subs": 2,
-   "sources": {
-    "NO_LINK_OTHER": 0,
-    "YT_CHANNEL": 6,
-    "YT_SEARCH": 32,
-    "YT_OTHER_PAGE": 2,
-    "SHORTS": 997
-   }
+   "subs": 2
   },
   "ai_label": false
  },
@@ -351,7 +344,7 @@
   "url": "https://youtube.com/shorts/uGvOrlZzYMQ",
   "drive_id": "1l9o_mzaaZ-gxa3InQoq6jts-FEJ0_ze4",
   "stats": {
-   "viewCount": 336,
+   "viewCount": 339,
    "likeCount": 7,
    "dislikeCount": 0,
    "favoriteCount": 0,
@@ -374,6 +367,15 @@
   "youtube_id": "1mZBL2jb9cQ",
   "privacy": "public",
   "url": "https://youtube.com/shorts/1mZBL2jb9cQ",
-  "drive_id": "1MoUFcIcuiqqqQzemcV4Gikdc-Di6J8bc"
+  "drive_id": "1MoUFcIcuiqqqQzemcV4Gikdc-Di6J8bc",
+  "stats": {
+   "viewCount": 105,
+   "likeCount": 2,
+   "dislikeCount": 0,
+   "favoriteCount": 0,
+   "commentCount": 0,
+   "sources": {}
+  },
+  "ai_label": false
  }
 ]
