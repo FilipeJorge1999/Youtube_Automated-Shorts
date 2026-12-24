@@ -34,9 +34,8 @@ def models(kind):
     r = requests.get(GEM, params={"pageSize": 1000}, timeout=60, headers={"x-goog-api-key": os.environ.get("GEMINI_API_KEY", "proxy")})
     r.raise_for_status()
     names = [m["name"] for m in r.json()["models"] if "generateContent" in m.get("supportedGenerationMethods", [])]
-    ranked = ranked_models(names, kind == "tts")
-    lite = [n for n in ranked if "lite" in n][:2]  # own quota and rarely overloaded: the last resort before plan B
-    print(f"Gemini {kind} models:", ms := [n for n in ranked if n not in lite][:4] + lite)
+    ranked = [n for n in ranked_models(names, kind == "tts") if ("lite" in n) == (kind == "lite")]
+    print(f"Gemini {kind} models:", ms := ranked[:4])
     return ms
 
 
@@ -66,9 +65,17 @@ def gemini(kind, body):
     raise RuntimeError(f"all Gemini {kind} models failed")
 
 
-def lite_answered():
-    """The lite models draft fine but misjudge: they broke facts when editing and mixed up scenes when scoring images."""
-    return "lite" in models("text")[0]
+def gemini_wait(body, wait):
+    """The good Gemini models only, retrying for up to `wait` seconds: worth the wait, plan B scripts are clearly weaker."""
+    until = time.time() + wait
+    while True:
+        try:
+            return gemini("text", body)["text"]
+        except (RuntimeError, requests.RequestException, KeyError) as e:
+            if time.time() + 900 > until:
+                raise RuntimeError(f"good Gemini models still out: {e}")
+            print("Gemini busy or out of quota, trying again in 15 min")
+            time.sleep(900)
 
 
 @functools.cache
@@ -107,24 +114,25 @@ def github_models(prompt):
     raise RuntimeError("all GitHub Models failed")
 
 
-def llm_json(prompt, rounds=3):
-    """Gemini first, then GitHub Models; if both are out, wait and retry rather than lose the video."""
-    gem = lambda: gemini("text", {"contents": [{"parts": [{"text": prompt}]}],
-                                  "generationConfig": {"responseMimeType": "application/json"}})["text"]
-    for rnd in range(rounds):
-        for fn in (gem, lambda: github_models(prompt)):
-            try:
-                t = fn()
-                return json.loads(t[t.find("{"):t.rfind("}") + 1])  # tolerate ```json fences
-            except (RuntimeError, ValueError, KeyError, requests.RequestException) as e:
-                print("LLM failed:", e)
-        if rnd < rounds - 1:
-            print("all LLMs busy, waiting 10 min")
-            time.sleep(600)
+def parse_json(t):
+    return json.loads(t[t.find("{"):t.rfind("}") + 1])  # tolerate ```json fences
+
+
+def llm_json(prompt, wait=0, plan_b=True):
+    """Good Gemini models, waiting for them if allowed; plan B (lite Gemini, then GitHub Models) only after that."""
+    body = {"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"responseMimeType": "application/json"}}
+    tries = [lambda: gemini_wait(body, wait)]
+    if plan_b:
+        tries += [lambda: gemini("lite", body)["text"], lambda: github_models(prompt)]
+    for fn in tries:
+        try:
+            return parse_json(fn())
+        except (RuntimeError, ValueError, KeyError, requests.RequestException) as e:
+            print("LLM failed:", e)
     raise RuntimeError("no LLM available")
 
 
-def write_script(s, topic, ep, past, hook):
+def write_script(s, topic, ep, past, hook, wait=1200, plan_b=True):
     prompt = f"""Escreve o episódio {ep} de uma série de YouTube Shorts.
 Regras da série: {s['style'].replace('{next}', str(ep + 1))}
 Experiência de gancho atual: {hook}
@@ -135,7 +143,7 @@ Responde só JSON: {{"topic": str, "title": str, "description": "2 frases de gan
 "visuals": [7 descrições EM INGLÊS (15-30 palavras) de um plano de vídeo vertical cinematográfico que mostre EXATAMENTE o que cada frase diz: sujeito, ação, cenário, luz; sem texto, logótipos nem pessoas famosas],
 "broll": [7 pesquisas EM INGLÊS para vídeo de stock que mostre EXATAMENTE o que cada frase diz, cada uma "específica | mais geral", 1-3 palavras concretas e visíveis em cada lado, ex. "asteroid impact | meteor sky", "empty airport | airport terminal"]}}"""
     for _ in range(3):  # Shorts lose viewers fast: ask again until the script fits ~35 s of speech
-        sc = llm_json(prompt)
+        sc = llm_json(prompt, wait, plan_b)
         n = sum(len(x) for x in sc.get("sentences", []))
         if n <= MAX_CHARS:
             break
@@ -163,9 +171,8 @@ def edit_script(sc, s, hook, topic=None):
 Regras da série: {s['style']}
 Tema pedido: {topic or sc['topic']}
 Máximo {MAX_CHARS - 50} caracteres somando as frases.
-Guião: {json.dumps(sc, ensure_ascii=False)}""", rounds=1)
+Guião: {json.dumps(sc, ensure_ascii=False)}""", wait=1800, plan_b=False)  # lite models broke facts when editing
         n = len(sc["sentences"])
-        assert not lite_answered(), "only a lite model answered"
         assert all(isinstance(new.get(k), type(v)) and new[k] for k, v in sc.items() if v), "missing keys"
         assert all(len(new[k]) == n and all(isinstance(x, str) and x for x in new[k]) for k in ("sentences", "headlines")), "list lengths"
         assert sum(map(len, new["sentences"])) <= MAX_CHARS, "too long"
@@ -524,8 +531,8 @@ def judge(sc, pools):
 Com notas parecidas, prefere vídeo a foto.
 Para cada cena, escreve também "query": uma pesquisa EM INGLÊS melhor para banco de vídeo, 1-3 palavras concretas e visíveis.
 Responde só JSON: {{"scores": {{"1": nota, ...}}, "queries": {{"número da cena": "query", ...}}}}"""})
-    t = gemini("text", {"contents": [{"parts": parts}], "generationConfig": {"responseMimeType": "application/json"}})["text"]
-    r = json.loads(t[t.find("{"):t.rfind("}") + 1])
+    # no lite models here: they mixed up the scenes; the CLIP check does better
+    r = parse_json(gemini_wait({"contents": [{"parts": parts}], "generationConfig": {"responseMimeType": "application/json"}}, 2700))
     out = {i: ({}, str(r.get("queries", {}).get(str(i), ""))) for i in pools}
     for n, v in r["scores"].items():
         if n in ids:
@@ -543,9 +550,7 @@ def pick_media(sc, scenes):
     try:
         weak = {i: pools[i] for i in scenes}
         for rnd in range(2):  # scenes without a good match get one more search, with the query Gemini suggests
-            marks = judge(sc, weak)
-            assert not lite_answered(), "only a lite model answered"
-            for i, (sco, q) in marks.items():
+            for i, (sco, q) in judge(sc, weak).items():
                 scores[i].update(sco)
                 if rnd == 0 and max(sco.values(), default=0) < 7 and q:
                     print(f"scene {i}: best match {max(sco.values(), default=0)}, searching again: {q}")
@@ -762,6 +767,14 @@ def next_slot(now, hour=9, tz="Europe/Lisbon"):
     return slot.astimezone(datetime.UTC)
 
 
+def script_patience(now, slot):
+    """(seconds to wait for a good model, whether plan B is allowed afterwards)."""
+    if not slot:
+        return 1200, True  # manual run: someone is waiting
+    wait = min((slot - now).total_seconds() - 45 * 60, 255 * 60)
+    return max(wait, 1200), (slot - now).total_seconds() - wait < 3 * 3600
+
+
 def youtube_upload(tok, s, sc, ep, path, publish_at=None):
     tags = (s["hashtags"] + ["#" + t.replace(" ", "") for t in sc["tags"][:2]])[:5]
     desc = f"{sc['description']}\n\n{s['description_footer'].replace('{next}', str(ep + 1))}\n\n{' '.join(tags)}"
@@ -876,7 +889,7 @@ Vídeos já feitos, com as visualizações (do melhor para o pior):
 {chr(10).join(f"{e.get('stats', {}).get('viewCount', 0)}: {e['topic']}" for e in done)}
 Quatro temas próximos dos que tiveram mais visualizações e dois diferentes, para experimentar. Nada repetido nem parecido com os já feitos ou com estes em fila: {queue}
 Cada tema tem de ter consequências reais, visuais e com números bem estabelecidos.
-Responde só JSON: {{"topics": ["E se ...?", ...]}}""", rounds=1)["topics"]
+Responde só JSON: {{"topics": ["E se ...?", ...]}}""")["topics"]
         queue += [x for x in new if isinstance(x, str) and x and x not in queue][:6]
         print("new topics:", queue)
     except Exception as e:  # an empty queue is fine: write_script then picks its own topic
@@ -900,7 +913,10 @@ def main():
         log_path.write_text(json.dumps(log, ensure_ascii=False, indent=1))
     if os.environ.get("STATS_ONLY") == "true":
         return
-    if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and log and too_soon(log[-1].get("publish_at", log[-1]["date"]), next_slot(datetime.datetime.now(datetime.UTC))):
+    # scheduled runs go live at the fixed hour; a manual run publishes right away
+    now = datetime.datetime.now(datetime.UTC)
+    slot = next_slot(now) if os.environ.get("GITHUB_EVENT_NAME") == "schedule" else None
+    if slot and log and too_soon(log[-1].get("publish_at", log[-1]["date"]), slot):
         print("Last video", log[-1]["date"], "already covers the next 09:00 slot: one video a day, nothing to do.")
         return
     try:  # Google refuses YouTube and Drive scopes in one consent, so 2 tokens; Drive is optional, never blocks a video
@@ -916,7 +932,15 @@ def main():
     refill_queue(s, plan, log)
     queue = plan["queue"][s["id"]]
     topic = queue[0] if queue else None
-    sc = write_script(s, topic, ep, [e["title"] for e in log if e["series"] == s["id"]], plan.get("hook_experiment", ""))
+    # at night there is time to wait (the free quota resets around 08:00 Lisbon); plan B only when no later run can make the slot
+    wait, last = script_patience(now, slot)
+    try:
+        sc = write_script(s, topic, ep, [e["title"] for e in log if e["series"] == s["id"]], plan["hook_experiment"], wait, last)
+    except RuntimeError as e:
+        if last:
+            raise
+        print("Leaving this episode to the next scheduled run:", e)
+        return
     print("script:", json.dumps({k: sc.get(k) for k in ("title", "sentences", "headlines", "broll")}, ensure_ascii=False))
     job = ai_clips_start(sc, s.get("ai_style", "cinematic"))  # the GPU job runs on Kaggle while the voice is made here
     voice, spans, engine = build_voice(s, sc["sentences"])
@@ -927,10 +951,10 @@ def main():
     if not tok or os.environ.get("DRY_RUN") == "true":
         print("Test run: nothing uploaded or logged.")
         return
-    # scheduled runs go live at the fixed hour; a manual run publishes right away
-    slot = next_slot(datetime.datetime.now(datetime.UTC)) if os.environ.get("GITHUB_EVENT_NAME") == "schedule" else None
-    vid, privacy = youtube_upload(tok, s, sc, ep, path, slot)
     now = datetime.datetime.now(datetime.UTC)
+    if slot and slot < now + datetime.timedelta(minutes=5):  # the wait ran past the slot: publish now
+        slot = None
+    vid, privacy = youtube_upload(tok, s, sc, ep, path, slot)
     entry = {"date": now.isoformat(timespec="minutes"), "publish_at": (slot or now).isoformat(timespec="minutes"), "series": s["id"], "ep": ep,
              "language": s["language"], "title": sc["title"], "topic": sc["topic"], "hook": sc["sentences"][0],
              "hook_experiment": plan.get("hook_experiment", ""), "tts": engine, "seconds": round(len(voice) / SR, 1),

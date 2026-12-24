@@ -1,14 +1,20 @@
 """Self-checks for the logic that decides when and what to publish. Run: python test_make.py"""
 import datetime as D
 import make
+llm_json = make.llm_json  # the real one; stubbed below
 
 U = D.UTC
-make.lite_answered = lambda: False
 # 09:00 Lisbon: UTC in winter, 08:00 UTC in summer; too close to the slot means the next day
 assert make.next_slot(D.datetime(2026, 12, 24, 23, 50, tzinfo=U)) == D.datetime(2026, 12, 25, 9, tzinfo=U)
 assert make.next_slot(D.datetime(2026, 12, 25, 1, 30, tzinfo=U)) == D.datetime(2026, 12, 25, 9, tzinfo=U)
 assert make.next_slot(D.datetime(2026, 12, 25, 8, 45, tzinfo=U)) == D.datetime(2026, 12, 26, 9, tzinfo=U)
 assert make.next_slot(D.datetime(2027, 7, 1, 2, 0, tzinfo=U)) == D.datetime(2027, 7, 1, 8, tzinfo=U)
+
+night = D.datetime(2026, 12, 25, 9, tzinfo=U)
+assert make.script_patience(D.datetime(2026, 12, 24, 23, 45, tzinfo=U), night) == (255 * 60, False)  # leave it to the next run
+assert make.script_patience(D.datetime(2026, 12, 25, 4, 0, tzinfo=U), night) == (255 * 60, True)  # reaches 08:15, after the quota reset
+assert make.script_patience(D.datetime(2026, 12, 25, 8, 20, tzinfo=U), night) == (1200, True)
+assert make.script_patience(night, None) == (1200, True)
 
 now = D.datetime(2027, 1, 20, tzinfo=U)
 plan = {"hooks": ["a", "b"], "hooks_since": "2027-01-01"}
@@ -56,9 +62,13 @@ ai = make.pick_media(sc | {"ai_media": ["bad.mp4", "good.mp4"]}, [0, 1])
 assert {i: v[1] for i, v in ai.items()} == {0: "x", 1: "good.mp4"}  # a wrong AI clip loses, a tie goes to ours
 def down(*a): raise RuntimeError("no vision")
 make.gemini = make.clip_judge = down
+make.time.time = (lambda c: lambda: next(c))(iter(range(0, 10**7, 3000)))  # no waiting in tests
 assert {i: v[1] for i, v in make.pick_media(sc, [0, 1]).items()} == {0: "x", 1: "z"}  # no vision: first unused
-make.gemini = lambda *a: {"text": '{"scores": {"1": 9}, "queries": {}}'}
-make.lite_answered = lambda: True
 make.clip_judge = lambda sc, pools: {0: {"x": 10, "y": 30}, 1: {"z": 25}}
-assert {i: v[1] for i, v in make.pick_media(sc, [0, 1]).items()} == {0: "y", 1: "z"}  # lite marks ignored, CLIP decides
+assert {i: v[1] for i, v in make.pick_media(sc, [0, 1]).items()} == {0: "y", 1: "z"}  # Gemini out: CLIP decides
+calls = []
+make.gemini = lambda kind, body: calls.append(kind) or (down() if kind == "text" else {"text": '{"a": 1}'})
+assert llm_json("x") == {"a": 1} and calls == ["text", "lite"]
+try: llm_json("x", plan_b=False); assert False
+except RuntimeError: assert calls == ["text", "lite", "text"]  # never the lite model
 print("ok")

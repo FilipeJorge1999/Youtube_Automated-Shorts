@@ -1,10 +1,11 @@
 name: publish
 on:
   schedule:
-    # daily, two slots: GitHub sometimes drops scheduled runs. make.py publishes one video per day,
+    # daily, three slots: GitHub sometimes drops scheduled runs. make.py publishes one video per day,
     # and YouTube puts it live at 09:00 Lisbon time, however late GitHub starts the run.
     - cron: "17 19 * * *"
     - cron: "47 22 * * *"
+    - cron: "17 1 * * *"  # third chance if Gemini was out all night
   workflow_dispatch:
     inputs:
       dry_run: { type: boolean, default: false, description: "Teste: não publicar, guardar o MP4 para ouvir" }
@@ -18,7 +19,7 @@ concurrency: publish
 jobs:
   run:
     runs-on: ubuntu-24.04
-    timeout-minutes: 180  # includes up to 100 min waiting for the Kaggle AI clips
+    timeout-minutes: 355  # up to 255 min waiting for a good Gemini model, ~45 min for the AI clips
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

@@ -26,6 +26,9 @@ Drive: cada MP4 é arquivado na pasta "youtube-agent videos", criada pelo agente
    - Variable (opcional): `DRIVE_INBOX_ID`, o ID da tua pasta inbox (a parte final do link da pasta na Drive)
 6. Actions → publish → **Run workflow** para testar já.
 
+## Gemini sobrecarregado
+As execuções da noite esperam pelos modelos bons do Gemini (nova tentativa a cada 15 min). O modelo leve e os GitHub Models só entram se já não houver outra execução a tempo das 9h.
+
 ## Séries
 - **E se...?** (2 em cada 3 episódios): os temas novos são propostos pelo Gemini a partir das visualizações.
 - **O Golpe** (1 em cada 3): golpes reais, com imagem de banda desenhada (`"look": "comic"`). Os temas trazem os factos já confirmados em fontes; quando a fila acaba, a série para até haver casos novos.
