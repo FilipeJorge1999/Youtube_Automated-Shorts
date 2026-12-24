@@ -66,6 +66,11 @@ def gemini(kind, body):
     raise RuntimeError(f"all Gemini {kind} models failed")
 
 
+def lite_answered():
+    """The lite models draft fine but misjudge: they broke facts when editing and mixed up scenes when scoring images."""
+    return "lite" in models("text")[0]
+
+
 @functools.cache
 def github_model_ids():
     """Chat models GitHub offers today, small/cheap first (they have the loosest free rate limits)."""
@@ -160,6 +165,7 @@ Tema pedido: {topic or sc['topic']}
 Máximo {MAX_CHARS - 50} caracteres somando as frases.
 Guião: {json.dumps(sc, ensure_ascii=False)}""", rounds=1)
         n = len(sc["sentences"])
+        assert not lite_answered(), "only a lite model answered"
         assert all(isinstance(new.get(k), type(v)) and new[k] for k, v in sc.items() if v), "missing keys"
         assert all(len(new[k]) == n and all(isinstance(x, str) and x for x in new[k]) for k in ("sentences", "headlines")), "list lengths"
         assert sum(map(len, new["sentences"])) <= MAX_CHARS, "too long"
@@ -439,7 +445,10 @@ def ai_clips_wait(job, limit=100 * 60):
         time.sleep(60)
     out = [None] * job["n"]
     try:
-        for f in kaggle("ListKernelSessionOutput", who).get("files", []):
+        res = kaggle("ListKernelSessionOutput", who)
+        if not any(f.get("fileName", "").startswith(f"clips/{job['run']}_") for f in res.get("files", [])):
+            print("Kaggle log ends with:", str(res.get("log"))[-1500:])
+        for f in res.get("files", []):
             m = re.fullmatch(rf"clips/{job['run']}_(\d+)\.mp4", f.get("fileName", ""))  # this run only, never an old episode's
             if m and int(m[1]) < job["n"]:
                 out[int(m[1])] = download(f["url"], OUT / f"ai{m[1]}.mp4")
@@ -476,7 +485,7 @@ def thumb(c):
         img.thumbnail((384, 384))
         return img
     except Exception as e:
-        print("thumbnail skipped:", c["id"], type(e).__name__)
+        print("thumbnail skipped:", c["id"], str(e)[:150])
 
 
 def clip_judge(sc, pools):
@@ -534,7 +543,9 @@ def pick_media(sc, scenes):
     try:
         weak = {i: pools[i] for i in scenes}
         for rnd in range(2):  # scenes without a good match get one more search, with the query Gemini suggests
-            for i, (sco, q) in judge(sc, weak).items():
+            marks = judge(sc, weak)
+            assert not lite_answered(), "only a lite model answered"
+            for i, (sco, q) in marks.items():
                 scores[i].update(sco)
                 if rnd == 0 and max(sco.values(), default=0) < 7 and q:
                     print(f"scene {i}: best match {max(sco.values(), default=0)}, searching again: {q}")

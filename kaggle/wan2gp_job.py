@@ -11,15 +11,13 @@ pins = subprocess.run("pip freeze | grep -E '^(torch|torchvision|torchaudio)=='"
 open("/tmp/pins.txt", "w").write(pins)
 run("pip install -q --no-cache-dir -c /tmp/pins.txt -r /tmp/Wan2GP/requirements.txt")
 tasks = [{"model_type": "ti2v_2_2_fastwan", "prompt": p, "resolution": "704x1280", "video_length": 97,
-          "num_inference_steps": 3, "guidance_scale": 1, "flow_shift": 3, "seed": 7} for p in PROMPTS]
+          "num_inference_steps": 3, "guidance_scale": 1, "flow_shift": 3, "seed": 100 + i} for i, p in enumerate(PROMPTS)]
 json.dump(tasks, open("/tmp/tasks.json", "w"))
 # one failed clip must not lose the others: Wan2GP keeps going and exits 1, we still collect what was saved
-subprocess.run("cd /tmp/Wan2GP && python wgp.py --process /tmp/tasks.json --output-dir /tmp/out --verbose 1", shell=True)
+# output on the same disk as clips/: a rename from /tmp fails across disks
+subprocess.run("cd /tmp/Wan2GP && python wgp.py --process /tmp/tasks.json --output-dir /kaggle/working/out --verbose 1", shell=True)
 os.makedirs("/kaggle/working/clips", exist_ok=True)
-norm = lambda t: re.sub(r"[^a-z0-9]", "", t.lower())
-for f in glob.glob("/tmp/out/*.mp4"):
-    for i, p in enumerate(PROMPTS):  # Wan2GP names files after the prompt
-        if norm(p)[:40] in norm(os.path.basename(f)):
-            os.replace(f, f"/kaggle/working/clips/{RUN}_{i}.mp4")
-            break
+for f in glob.glob("/kaggle/working/out/*.mp4"):
+    if m := re.search(r"_seed(\d+)_", os.path.basename(f)):  # Wan2GP puts the seed in the file name; each scene has its own
+        os.replace(f, f"/kaggle/working/clips/{RUN}_{int(m[1]) - 100}.mp4")
 print(sorted(os.listdir("/kaggle/working/clips")))

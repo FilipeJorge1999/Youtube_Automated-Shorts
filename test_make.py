@@ -3,6 +3,7 @@ import datetime as D
 import make
 
 U = D.UTC
+make.lite_answered = lambda: False
 # 09:00 Lisbon: UTC in winter, 08:00 UTC in summer; too close to the slot means the next day
 assert make.next_slot(D.datetime(2026, 12, 24, 23, 50, tzinfo=U)) == D.datetime(2026, 12, 25, 9, tzinfo=U)
 assert make.next_slot(D.datetime(2026, 12, 25, 1, 30, tzinfo=U)) == D.datetime(2026, 12, 25, 9, tzinfo=U)
@@ -56,4 +57,8 @@ assert {i: v[1] for i, v in ai.items()} == {0: "x", 1: "good.mp4"}  # a wrong AI
 def down(*a): raise RuntimeError("no vision")
 make.gemini = make.clip_judge = down
 assert {i: v[1] for i, v in make.pick_media(sc, [0, 1]).items()} == {0: "x", 1: "z"}  # no vision: first unused
+make.gemini = lambda *a: {"text": '{"scores": {"1": 9}, "queries": {}}'}
+make.lite_answered = lambda: True
+make.clip_judge = lambda sc, pools: {0: {"x": 10, "y": 30}, 1: {"z": 25}}
+assert {i: v[1] for i, v in make.pick_media(sc, [0, 1]).items()} == {0: "y", 1: "z"}  # lite marks ignored, CLIP decides
 print("ok")
