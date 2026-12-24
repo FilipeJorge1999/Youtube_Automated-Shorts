@@ -3,7 +3,7 @@
 
 Runs daily in GitHub Actions. Without Google OAuth env vars it only renders out/<file>.mp4 (local test).
 """
-import base64, datetime, functools, json, os, pathlib, random, re, statistics, subprocess, time, zoneinfo
+import base64, datetime, functools, io, json, os, pathlib, random, re, statistics, subprocess, time, zoneinfo
 import numpy as np, requests
 from urllib.parse import quote
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -42,11 +42,14 @@ def gemini(kind, body):
     """One pass over the Gemini models of the kind; an overloaded or rate-limited model hands over to the next."""
     if os.environ.get("FORCE_FALLBACK") == "true":  # test mode: pretend Gemini is out, exercise plan B
         raise RuntimeError("FORCE_FALLBACK")
+    end = time.time() + 300  # a busy Gemini must not eat the run: the callers have a plan B
     for m in models(kind):
+        if time.time() > end:
+            break
         r = None
         for i in range(2):
             try:
-                r = requests.post(GEM + m + ":generateContent", json=body, timeout=180,
+                r = requests.post(GEM + m + ":generateContent", json=body, timeout=120,
                                   headers={"x-goog-api-key": os.environ.get("GEMINI_API_KEY", "proxy")})
             except requests.RequestException as e:  # hung/dropped connection = busy model, same as a 503
                 r = None
@@ -151,7 +154,7 @@ def edit_script(sc, s, hook):
 2. Frase 1: tem de prender em 2 segundos, no máximo 9 palavras, e seguir esta regra: {hook}
 3. Cada frase tem de acrescentar uma consequência nova e concreta, da menos para a mais surpreendente. Corta frases vagas.
 4. Português europeu natural para ser lido em voz alta.
-5. headlines, visuals e broll têm de mostrar exatamente a frase da mesma posição.
+5. Cada frase tem de falar de algo concreto que se possa FILMAR (um sítio, objeto, astro, pessoa a fazer algo); reescreve as abstratas. headlines, visuals e broll têm de mostrar exatamente a frase da mesma posição.
 Regras da série: {s['style']}
 Máximo {MAX_CHARS - 50} caracteres somando as frases.
 Guião: {json.dumps(sc, ensure_ascii=False)}""", rounds=1)
@@ -334,17 +337,19 @@ def download(url, path):
     return path
 
 
-def pexels(query, base, used):
+# Each source lists candidates {id, src, kind, url, thumb}, best first; pick_media() looks at the thumbnails and chooses.
+def pexels(query):
     if not os.environ.get("PEXELS_API_KEY"):
-        return None
+        return []
     r = requests.get("https://api.pexels.com/videos/search", timeout=60, headers={"Authorization": os.environ["PEXELS_API_KEY"]},
                      params={"query": query, "orientation": "portrait", "per_page": 8})
+    out = []
     for v in ok(r).json().get("videos", []):
         files = [f for f in v["video_files"] if f.get("width") and f["height"] > f["width"] and f["width"] >= 720]
-        if f"pexels{v['id']}" not in used and files:
-            used.add(f"pexels{v['id']}")
+        if files:
             f = min(files, key=lambda f: (f["width"] < 1080, f["width"]))  # smallest file that is still full HD
-            return "video", download(f["link"], base.with_suffix(".mp4"))
+            out.append({"id": f"pexels{v['id']}", "src": "Pexels", "kind": "video", "url": f["link"], "thumb": v["image"]})
+    return out[:4]
 
 
 def relevant(hits, query):
@@ -354,38 +359,35 @@ def relevant(hits, query):
     return sorted([h for h in hits if score(h)], key=score, reverse=True)
 
 
-def pixabay(query, base, used):
+def pixabay(query):
     if not os.environ.get("PIXABAY_API_KEY"):
-        return None
+        return []
     k = {"key": os.environ["PIXABAY_API_KEY"], "q": query[:100], "safesearch": "true", "per_page": 20}
-    hits = relevant(ok(requests.get("https://pixabay.com/api/videos/", params=k, timeout=60)).json().get("hits", []), query)
-    for h in sorted(hits, key=lambda h: h["videos"]["medium"]["height"] < h["videos"]["medium"]["width"]):  # stable: best match first, portrait first within it
+    vids, pics = [], []
+    for h in relevant(ok(requests.get("https://pixabay.com/api/videos/", params=k, timeout=60)).json().get("hits", []), query):
         files = [v for v in h["videos"].values() if v.get("url") and v.get("width", 0) >= 960]
-        if f"pixabay{h['id']}" not in used and files:
-            used.add(f"pixabay{h['id']}")
+        if files:
             f = min(files, key=lambda f: (f["width"] < 1080, f["width"]))
-            return "video", download(f["url"], base.with_suffix(".mp4"))
-    hits = relevant(ok(requests.get("https://pixabay.com/api/", params=k | {"image_type": "photo", "orientation": "vertical"},
-                                    timeout=60)).json().get("hits", []), query)
-    for h in hits:
-        if f"pixabay{h['id']}" not in used:
-            used.add(f"pixabay{h['id']}")
-            return "image", download(h["largeImageURL"], base.with_suffix(".jpg"))
+            vids.append({"id": f"pixabay{h['id']}", "src": "Pixabay", "kind": "video", "url": f["url"],
+                         "thumb": h["videos"]["tiny"].get("thumbnail") or f.get("thumbnail")})
+    for h in relevant(ok(requests.get("https://pixabay.com/api/", params=k | {"image_type": "photo", "orientation": "vertical"},
+                                      timeout=60)).json().get("hits", []), query):
+        pics.append({"id": f"pixabay{h['id']}", "src": "Pixabay", "kind": "image", "url": h["largeImageURL"], "thumb": h["webformatURL"]})
+    return vids[:4] + pics[:2]
 
 
-def nasa(query, base, used):
+def nasa(query):
     """NASA image library: public domain, no key. Mostly useful for space topics; empty results elsewhere."""
     items = ok(requests.get("https://images-api.nasa.gov/search", params={"q": query, "media_type": "image"},
                             timeout=60)).json()["collection"]["items"]
-    for it in items[:10]:
-        nid = it["data"][0]["nasa_id"]
-        if f"nasa{nid}" in used:
-            continue
-        hrefs = [x["href"] for x in ok(requests.get(f"https://images-api.nasa.gov/asset/{quote(nid)}", timeout=60)).json()["collection"]["items"]]
-        best = next((h for suf in ("~large.jpg", "~orig.jpg", "~medium.jpg") for h in hrefs if h.endswith(suf)), None)
-        if best:
-            used.add(f"nasa{nid}")
-            return "image", download(best.replace("http://", "https://"), base.with_suffix(".jpg"))
+    return [{"id": f"nasa{it['data'][0]['nasa_id']}", "src": "NASA", "kind": "image", "url": None,
+             "thumb": it["links"][0]["href"].replace("http://", "https://")} for it in items[:2] if it.get("links")]
+
+
+def nasa_url(c):
+    nid = c["id"].removeprefix("nasa")
+    hrefs = [x["href"] for x in ok(requests.get(f"https://images-api.nasa.gov/asset/{quote(nid)}", timeout=60)).json()["collection"]["items"]]
+    return next(h for suf in ("~large.jpg", "~orig.jpg", "~medium.jpg") for h in hrefs if h.endswith(suf)).replace("http://", "https://")
 
 
 # ---------- AI clips (Wan2GP on Kaggle's free GPU) ----------
@@ -446,23 +448,85 @@ def ai_clips_wait(job, limit=100 * 60):
     return out
 
 
-def broll(query, base, used, ai=None):
-    """Free stock media for one scene, trying each source in turn. None means: drawn background (never blocks a video).
-    ai: {keyword: clip path} of our own Wan2GP clips (plan.json "ai_clips"); a scene whose query has the keyword uses it."""
-    for q in [x.strip() for x in (query or "").split("|") if x.strip()]:  # "specific | broader": exact match first
-        for word, clip in (ai or {}).items():
-            if word in q.lower() and clip not in used and pathlib.Path(clip).exists():
-                used.add(clip)
-                print(f"b-roll wan2gp: {q}")
-                return "video", pathlib.Path(clip), "wan2gp"
+def candidates(query):
+    """Stock media for one scene from every source; query is "specific | broader"."""
+    out = {}
+    for q in [x.strip() for x in (query or "").split("|") if x.strip()]:
         for src in (pexels, pixabay, nasa):
             try:
-                if got := src(q, base, used):
-                    print(f"b-roll {src.__name__}: {q}")
-                    return got + (src.__name__,)
+                for c in src(q):
+                    out.setdefault(c["id"], c)
             except Exception as e:
                 print(f"b-roll {src.__name__} '{q}' failed: {e}")
-    return None
+    return list(out.values())[:12]
+
+
+def judge(sc, pools):
+    """Gemini looks at the thumbnails and scores each one against its sentence. Returns {scene: (scores by id, better query)}."""
+    parts, ids = [], {}
+    for i, pool in pools.items():
+        parts.append({"text": f"\nCENA {i}. Frase narrada: {sc['sentences'][i]} Texto no ecrã: {sc['headlines'][i]}"})
+        for c in pool:
+            try:
+                img = Image.open(io.BytesIO(ok(requests.get(c["thumb"], timeout=30)).content)).convert("RGB")
+                img.thumbnail((384, 384))
+                img.save(buf := io.BytesIO(), "JPEG", quality=75)
+            except Exception as e:
+                print("thumbnail skipped:", c["id"], type(e).__name__)
+                continue
+            n = str(len(ids) + 1)
+            ids[n] = (i, c["id"])
+            parts += [{"text": f"Imagem {n} ({'vídeo' if c['kind'] == 'video' else 'foto'}):"},
+                      {"inlineData": {"mimeType": "image/jpeg", "data": base64.b64encode(buf.getvalue()).decode()}}]
+    parts.append({"text": f"""
+És o montador de um Short sobre "{sc['topic']}". Dá a cada imagem uma nota de 0 a 10: quanto mostra o que a frase da SUA cena diz, para quem vê sem som.
+10 = mostra exatamente o sujeito e a ação da frase. 6 = mostra o sujeito certo. 3 = só o ambiente. 0 = outra coisa, contradiz a frase, ou tem texto ou marcas de água.
+Com notas parecidas, prefere vídeo a foto.
+Para cada cena, escreve também "query": uma pesquisa EM INGLÊS melhor para banco de vídeo, 1-3 palavras concretas e visíveis.
+Responde só JSON: {{"scores": {{"1": nota, ...}}, "queries": {{"número da cena": "query", ...}}}}"""})
+    t = gemini("text", {"contents": [{"parts": parts}], "generationConfig": {"responseMimeType": "application/json"}})["text"]
+    r = json.loads(t[t.find("{"):t.rfind("}") + 1])
+    out = {i: ({}, str(r.get("queries", {}).get(str(i), ""))) for i in pools}
+    for n, v in r["scores"].items():
+        if n in ids:
+            out[ids[n][0]][0][ids[n][1]] = float(v)
+    return out
+
+
+def pick_media(sc, scenes):
+    """Best matching stock media per scene: {scene: (kind, path, source)}. A missing scene gets the drawn background."""
+    pools = {i: candidates((sc["broll"] or [])[i]) for i in scenes}
+    scores = {i: {} for i in scenes}
+    try:
+        weak = {i: pools[i] for i in scenes}
+        for rnd in range(2):  # scenes without a good match get one more search, with the query Gemini suggests
+            for i, (sco, q) in judge(sc, weak).items():
+                scores[i].update(sco)
+                if rnd == 0 and max(sco.values(), default=0) < 7 and q:
+                    print(f"scene {i}: best match {max(sco.values(), default=0)}, searching again: {q}")
+                    pools[i] += (new := [c for c in candidates(q) if c["id"] not in {x["id"] for x in pools[i]}])
+                    weak[i] = new
+                else:
+                    weak.pop(i)
+            if not any(weak.values()):
+                break
+    except Exception as e:  # no vision model today: keep the tag-based order
+        print("visual check skipped:", e)
+    out, used = {}, set()
+    for i in sorted(scenes, key=lambda i: -max(scores[i].values(), default=0)):  # the surest scenes choose first
+        for c in sorted(pools[i], key=lambda c: -scores[i].get(c["id"], 0)):
+            if c["id"] in used:
+                continue
+            try:
+                p = download(c["url"] or nasa_url(c), OUT / f"broll{i}{'.mp4' if c['kind'] == 'video' else '.jpg'}")
+            except Exception as e:
+                print("b-roll download failed:", c["id"], e)
+                continue
+            used.add(c["id"])
+            out[i] = (c["kind"], p, c["src"])
+            print(f"scene {i}: {c['id']} {c['kind']}, match {scores[i].get(c['id'], '?')}/10 | {sc['sentences'][i]}")
+            break
+    return out
 
 
 def cover(img, w, h):
@@ -514,17 +578,18 @@ def render(s, sc, ep, voice, spans, path):
     starts = [0] + [a for a, _ in spans[1:]] + [dur]
     color = hexrgb(s["color"])
     bgs = [background(s, ep * 10 + i) for i in range(len(spans))]
-    used, clips, sources, stock = set(), [None] * len(spans), set(), [False] * len(spans)
-    for i, q in enumerate((sc.get("broll") or [None] * len(spans))[:len(spans)]):
-        ai = (sc.get("ai_media") or [])[i:i + 1]
-        if m := (("video", ai[0], "wan2gp") if ai and ai[0] else broll(q, OUT / f"broll{i}", used, s.get("ai_clips"))):
-            kind, media, src = m
+    clips, sources, stock = [None] * len(spans), set(), [False] * len(spans)
+    found = {i: ("video", p, "IA (Wan 2.2)") for i, p in enumerate(sc.get("ai_media") or []) if p}
+    found |= pick_media(sc, [i for i in range(len(spans)) if i not in found])
+    for i in range(len(spans)):
+        if i in found:
+            kind, media, src = found[i]
             try:
                 if kind == "image":
                     bgs[i] = cover(Image.open(media), int(W * 1.1), int(H * 1.1))  # photos get the slow zoom
                 else:
                     clips[i] = media
-                sources.add({"pexels": "Pexels", "pixabay": "Pixabay", "nasa": "NASA", "wan2gp": "IA (Wan 2.2)"}[src])
+                sources.add(src)
                 stock[i] = True
             except Exception as e:  # unreadable image: keep the drawn background
                 print("b-roll unreadable:", media, e)
@@ -759,8 +824,8 @@ def main():
         log_path.write_text(json.dumps(log, ensure_ascii=False, indent=1))
     if os.environ.get("STATS_ONLY") == "true":
         return
-    if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and log and too_soon(log[-1]["date"]):
-        print("Last video", log[-1]["date"], "is under 20 h old: one video a day, nothing to do.")
+    if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and log and too_soon(log[-1].get("publish_at", log[-1]["date"]), next_slot(datetime.datetime.now(datetime.UTC))):
+        print("Last video", log[-1]["date"], "already covers the next 09:00 slot: one video a day, nothing to do.")
         return
     try:  # Google refuses YouTube and Drive scopes in one consent, so 2 tokens; Drive is optional, never blocks a video
         drive_tok = google_token("GOOGLE_DRIVE_TOKEN")

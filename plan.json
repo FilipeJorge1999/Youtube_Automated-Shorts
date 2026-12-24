@@ -27,10 +27,7 @@
       "tts": "omnivoice",
       "omnivoice_ref": "voices/e-se.wav",
       "omnivoice_ref_text": "E se um asteroide caísse no meio do Atlântico? Em poucos minutos, uma onda gigante chegaria a Lisboa.",
-      "omnivoice_speed": 0.7,
-      "ai_clips": {
-        "bee": "ai_clips/bee.mp4"
-      }
+      "omnivoice_speed": 0.7
     }
   ],
   "queue": {

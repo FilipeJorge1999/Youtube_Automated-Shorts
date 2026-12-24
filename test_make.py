@@ -30,4 +30,19 @@ make.llm_json = lambda *a, **k: {**sc, "sentences": ["só uma"]}
 assert make.edit_script(sc, s, "h") is sc  # a broken edit keeps the draft
 make.llm_json = lambda *a, **k: {**sc, "sentences": ["UM", "dois"]}
 assert make.edit_script(sc, s, "h")["sentences"][0] == "UM"
+import base64, io, json
+from PIL import Image
+Image.new("RGB", (8, 8)).save(b := io.BytesIO(), "JPEG")
+class R: ok = True; content = b.getvalue()
+make.requests.get = lambda *a, **k: R
+make.download = lambda url, path: url
+C = lambda i: {"id": i, "src": "Pixabay", "kind": "video", "url": i, "thumb": "t"}
+make.candidates = lambda q: {"a": [C("x"), C("y")], "b": [C("x"), C("z")], "better": [C("w")]}[q]
+sc = {"topic": "t", "sentences": ["s0", "s1"], "headlines": ["h0", "h1"], "broll": ["a", "b"]}
+replies = iter([{"scores": {"1": 9, "2": 3, "3": 5, "4": 2}, "queries": {"0": "", "1": "better"}}, {"scores": {"1": 8}, "queries": {}}])
+make.gemini = lambda *a: {"text": json.dumps(next(replies))}
+assert {i: v[1] for i, v in make.pick_media(sc, [0, 1]).items()} == {0: "x", 1: "w"}  # weak scene searches again
+def down(*a): raise RuntimeError("no vision")
+make.gemini = down
+assert {i: v[1] for i, v in make.pick_media(sc, [0, 1]).items()} == {0: "x", 1: "z"}  # no vision: first unused
 print("ok")

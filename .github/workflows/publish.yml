@@ -1,7 +1,7 @@
 name: publish
 on:
   schedule:
-    # daily, two slots: GitHub sometimes drops scheduled runs. make.py publishes only if the last video is >= 20 h old (one a day),
+    # daily, two slots: GitHub sometimes drops scheduled runs. make.py publishes one video per day,
     # and YouTube puts it live at 09:00 Lisbon time, however late GitHub starts the run.
     - cron: "17 19 * * *"
     - cron: "47 22 * * *"
@@ -30,6 +30,7 @@ jobs:
         with: { path: ~/.cache/huggingface, key: omnivoice-k2-fsa-v1 }
       - run: python make.py
         env:
+          PYTHONUNBUFFERED: "1"  # live log
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
