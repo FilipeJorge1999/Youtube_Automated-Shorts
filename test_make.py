@@ -54,6 +54,6 @@ replies = iter([{"scores": {"1": 2, "2": 9, "3": 3, "4": 8, "5": 8}, "queries": 
 ai = make.pick_media(sc | {"ai_media": ["bad.mp4", "good.mp4"]}, [0, 1])
 assert {i: v[1] for i, v in ai.items()} == {0: "x", 1: "good.mp4"}  # a wrong AI clip loses, a tie goes to ours
 def down(*a): raise RuntimeError("no vision")
-make.gemini = down
+make.gemini = make.clip_judge = down
 assert {i: v[1] for i, v in make.pick_media(sc, [0, 1]).items()} == {0: "x", 1: "z"}  # no vision: first unused
 print("ok")

@@ -34,7 +34,9 @@ def models(kind):
     r = requests.get(GEM, params={"pageSize": 1000}, timeout=60, headers={"x-goog-api-key": os.environ.get("GEMINI_API_KEY", "proxy")})
     r.raise_for_status()
     names = [m["name"] for m in r.json()["models"] if "generateContent" in m.get("supportedGenerationMethods", [])]
-    print(f"Gemini {kind} models:", ms := ranked_models(names, kind == "tts")[:6])
+    ranked = ranked_models(names, kind == "tts")
+    lite = [n for n in ranked if "lite" in n][:2]  # own quota and rarely overloaded: the last resort before plan B
+    print(f"Gemini {kind} models:", ms := [n for n in ranked if n not in lite][:4] + lite)
     return ms
 
 
@@ -42,27 +44,25 @@ def gemini(kind, body):
     """One pass over the Gemini models of the kind; an overloaded or rate-limited model hands over to the next."""
     if os.environ.get("FORCE_FALLBACK") == "true":  # test mode: pretend Gemini is out, exercise plan B
         raise RuntimeError("FORCE_FALLBACK")
-    end = time.time() + 300  # a busy Gemini must not eat the run: the callers have a plan B
-    for m in models(kind):
-        if time.time() > end:
-            break
-        r = None
-        for i in range(2):
-            try:
-                r = requests.post(GEM + m + ":generateContent", json=body, timeout=120,
-                                  headers={"x-goog-api-key": os.environ.get("GEMINI_API_KEY", "proxy")})
-            except requests.RequestException as e:  # hung/dropped connection = busy model, same as a 503
-                r = None
-                print(f"Gemini {m}: {type(e).__name__}")
-            if r is not None and r.status_code not in (429, 500, 503):
+    end = time.time() + 480  # a busy Gemini must not eat the run: the callers have a plan B
+    for rnd in range(2):
+        for m in list(models(kind)):  # one quick try each: an overloaded model hands over at once instead of being retried
+            if time.time() > end:
                 break
-            time.sleep(20 * (i + 1))
-        if r is not None and r.ok:
-            ms = models(kind)  # cached list: keep the model that worked first, so every sentence has the same voice
-            ms.insert(0, ms.pop(ms.index(m)))
-            return r.json()["candidates"][0]["content"]["parts"][0]
-        if r is not None:
-            print(f"Gemini {m}: {r.status_code} {r.text[:120]}")
+            try:
+                r = requests.post(GEM + m + ":generateContent", json=body, timeout=100,
+                                  headers={"x-goog-api-key": os.environ.get("GEMINI_API_KEY", "proxy")})
+            except requests.RequestException as e:
+                print(f"Gemini {m}: {type(e).__name__}")
+                continue
+            if r.ok:
+                ms = models(kind)  # cached list: keep the model that worked first, so every sentence has the same voice
+                ms.insert(0, ms.pop(ms.index(m)))
+                print(f"Gemini {m}: ok")
+                return r.json()["candidates"][0]["content"]["parts"][0]
+            print(f"Gemini {m}: {r.status_code} {' '.join(r.text.split())[:160]}")
+        if rnd == 0:
+            time.sleep(30)
     raise RuntimeError(f"all Gemini {kind} models failed")
 
 
@@ -95,10 +95,10 @@ def github_models(prompt):
                                     "response_format": {"type": "json_object"}})
         except requests.RequestException as e:
             print(f"GitHub Models {m}: {type(e).__name__}"); continue
-        if r.ok:
+        if r.ok and "json" in r.headers.get("Content-Type", ""):
             print("script by GitHub Models", m)
             return r.json()["choices"][0]["message"]["content"]
-        print(f"GitHub Models {m}: {r.status_code} {r.text[:120]}")
+        print(f"GitHub Models {m}: {r.status_code} {r.url} {r.text[:120]}")
     raise RuntimeError("all GitHub Models failed")
 
 
@@ -468,20 +468,43 @@ def frame_jpg(path):
                           capture_output=True, check=True).stdout
 
 
+def thumb(c):
+    """Small RGB image of a candidate, or None."""
+    try:
+        raw = frame_jpg(c["path"]) if "path" in c else ok(requests.get(c["thumb"], timeout=30)).content
+        img = Image.open(io.BytesIO(raw)).convert("RGB")
+        img.thumbnail((384, 384))
+        return img
+    except Exception as e:
+        print("thumbnail skipped:", c["id"], type(e).__name__)
+
+
+def clip_judge(sc, pools):
+    """Offline visual check when Gemini is out: CLIP compares each thumbnail with the English shot description."""
+    import torch
+    from transformers import CLIPModel, CLIPProcessor
+    name = "openai/clip-vit-base-patch32"
+    model, proc = CLIPModel.from_pretrained(name), CLIPProcessor.from_pretrained(name)
+    out = {}
+    for i, pool in pools.items():
+        imgs = [(c["id"], im) for c in pool if (im := thumb(c))]
+        text = (sc.get("visuals") or sc["broll"])[i] or sc["topic"]
+        if imgs:
+            with torch.no_grad():
+                x = proc(text=[text], images=[im for _, im in imgs], return_tensors="pt", padding=True, truncation=True)
+                out[i] = {cid: round(v, 1) for (cid, _), v in zip(imgs, model(**x).logits_per_image[:, 0].tolist())}
+    return out
+
+
 def judge(sc, pools):
     """Gemini looks at the thumbnails and scores each one against its sentence. Returns {scene: (scores by id, better query)}."""
     parts, ids = [], {}
     for i, pool in pools.items():
         parts.append({"text": f"\nCENA {i}. Frase narrada: {sc['sentences'][i]} Texto no ecrã: {sc['headlines'][i]}"})
         for c in pool:
-            try:
-                raw = frame_jpg(c["path"]) if "path" in c else ok(requests.get(c["thumb"], timeout=30)).content
-                img = Image.open(io.BytesIO(raw)).convert("RGB")
-                img.thumbnail((384, 384))
-                img.save(buf := io.BytesIO(), "JPEG", quality=75)
-            except Exception as e:
-                print("thumbnail skipped:", c["id"], type(e).__name__)
+            if not (img := thumb(c)):
                 continue
+            img.save(buf := io.BytesIO(), "JPEG", quality=75)
             n = str(len(ids) + 1)
             ids[n] = (i, c["id"])
             parts += [{"text": f"Imagem {n} ({'vídeo' if c['kind'] == 'video' else 'foto'}):"},
@@ -521,8 +544,13 @@ def pick_media(sc, scenes):
                     weak.pop(i)
             if not any(weak.values()):
                 break
-    except Exception as e:  # no vision model today: keep the tag-based order
-        print("visual check skipped:", e)
+    except Exception as e:
+        print("Gemini visual check failed, using CLIP:", e)
+        try:
+            for i, sco in clip_judge(sc, pools).items():
+                scores[i] = sco  # one scale per scene: never mix with Gemini's marks
+        except Exception as e:  # keep the tag-based order
+            print("visual check skipped:", e)
     out, used = {}, set()
     for i in sorted(scenes, key=lambda i: -max(scores[i].values(), default=0)):  # the surest scenes choose first
         for c in sorted(pools[i], key=lambda c: -scores[i].get(c["id"], 0)):
@@ -535,7 +563,7 @@ def pick_media(sc, scenes):
                 continue
             used.add(c["id"])
             out[i] = (c["kind"], p, c["src"])
-            print(f"scene {i}: {c['id']} {c['kind']}, match {scores[i].get(c['id'], '?')}/10 | {sc['sentences'][i]}")
+            print(f"scene {i}: {c['id']} {c['kind']}, match {scores[i].get(c['id'], '?')} | {sc['sentences'][i]}")
             break
     return out
 
