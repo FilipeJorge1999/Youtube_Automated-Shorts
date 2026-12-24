@@ -461,6 +461,12 @@ def candidates(query):
     return list(out.values())[:12]
 
 
+def frame_jpg(path):
+    """A frame from 2 s into a local clip, as JPEG bytes."""
+    return subprocess.run(["ffmpeg", "-v", "error", "-ss", "2", "-i", str(path), "-frames:v", "1", "-f", "mjpeg", "-"],
+                          capture_output=True, check=True).stdout
+
+
 def judge(sc, pools):
     """Gemini looks at the thumbnails and scores each one against its sentence. Returns {scene: (scores by id, better query)}."""
     parts, ids = [], {}
@@ -468,7 +474,8 @@ def judge(sc, pools):
         parts.append({"text": f"\nCENA {i}. Frase narrada: {sc['sentences'][i]} Texto no ecrã: {sc['headlines'][i]}"})
         for c in pool:
             try:
-                img = Image.open(io.BytesIO(ok(requests.get(c["thumb"], timeout=30)).content)).convert("RGB")
+                raw = frame_jpg(c["path"]) if "path" in c else ok(requests.get(c["thumb"], timeout=30)).content
+                img = Image.open(io.BytesIO(raw)).convert("RGB")
                 img.thumbnail((384, 384))
                 img.save(buf := io.BytesIO(), "JPEG", quality=75)
             except Exception as e:
@@ -495,7 +502,10 @@ Responde só JSON: {{"scores": {{"1": nota, ...}}, "queries": {{"número da cena
 
 def pick_media(sc, scenes):
     """Best matching stock media per scene: {scene: (kind, path, source)}. A missing scene gets the drawn background."""
-    pools = {i: candidates((sc["broll"] or [])[i]) for i in scenes}
+    pools = {i: candidates(sc["broll"][i]) for i in scenes}
+    for i, p in enumerate(sc.get("ai_media") or []):  # our AI clip goes first: it wins ties, but not if it came out wrong
+        if p and i in pools:
+            pools[i].insert(0, {"id": f"ai{i}", "src": "IA (Wan 2.2)", "kind": "video", "path": p})
     scores = {i: {} for i in scenes}
     try:
         weak = {i: pools[i] for i in scenes}
@@ -518,7 +528,7 @@ def pick_media(sc, scenes):
             if c["id"] in used:
                 continue
             try:
-                p = download(c["url"] or nasa_url(c), OUT / f"broll{i}{'.mp4' if c['kind'] == 'video' else '.jpg'}")
+                p = c["path"] if "path" in c else download(c["url"] or nasa_url(c), OUT / f"broll{i}{'.mp4' if c['kind'] == 'video' else '.jpg'}")
             except Exception as e:
                 print("b-roll download failed:", c["id"], e)
                 continue
@@ -579,8 +589,7 @@ def render(s, sc, ep, voice, spans, path):
     color = hexrgb(s["color"])
     bgs = [background(s, ep * 10 + i) for i in range(len(spans))]
     clips, sources, stock = [None] * len(spans), set(), [False] * len(spans)
-    found = {i: ("video", p, "IA (Wan 2.2)") for i, p in enumerate(sc.get("ai_media") or []) if p}
-    found |= pick_media(sc, [i for i in range(len(spans)) if i not in found])
+    found = pick_media(sc, range(len(spans)))
     for i in range(len(spans)):
         if i in found:
             kind, media, src = found[i]
