@@ -1,5 +1,5 @@
 {
-  "notes": "Edited by the weekly Claude review (see REVIEW.md). make.py reads it every run.",
+  "notes": "make.py reads and updates this every run (hook test, topic queue).",
   "series": [
     {
       "id": "e-se",
@@ -15,7 +15,7 @@
       "first_episode": 6,
       "voice": "Algieba",
       "voice_style": "calmly and warmly, at a relaxed pace, in European Portuguese with a Lisbon accent (not Brazilian)",
-      "style": "Série 'E se...?' em português europeu (usa 'tu', nunca 'você'). 7 frases curtas, ~450-500 caracteres no total (~35 s). Frase 1: gancho 'E se ...?'. Frases 2-6: um facto verdadeiro e surpreendente cada, com números. Frase 7: pergunta para os comentários + 'Comenta, e subscreve para o episódio {next}.' Sem exageros falsos. Temas: espaço, planetas, estrelas, física extrema (é o que este público vê: EP7-12 deram 470-1040 views; internet, abelhas, oceanos e vulcões deram menos de 100).",
+      "style": "Série 'E se...?' em português europeu (usa 'tu', nunca 'você'). 7 frases curtas, ~450-500 caracteres no total (~35 s). Frase 1: gancho. Frases 2-6: um facto verdadeiro e surpreendente cada, com números. Frase 7: uma pergunta curta e concreta ao espectador, que ligue outra vez à frase 1 (o vídeo repete em loop). Nunca peças para subscrever na voz. Sem exageros falsos. Temas: espaço, planetas, estrelas, física extrema (é o que este público vê: EP7-12 deram 470-1040 views; internet, abelhas, oceanos e vulcões deram menos de 100).",
       "title_rule": "'E se ...? ' + 2 emojis + ' #shorts', máximo 40 caracteres antes de #shorts, palavra-chave do tema primeiro.",
       "hashtags": [
         "#ese",
@@ -43,5 +43,11 @@
   },
   "hook_experiment": "Começa com a pergunta 'E se...?'.",
   "roi": [],
-  "drive_folder": "1SAFwyaWQGJOaYQc3oacXKzZHNEXyTD8O"
+  "drive_folder": "1SAFwyaWQGJOaYQc3oacXKzZHNEXyTD8O",
+  "hooks": [
+    "Começa com a pergunta 'E se...?'.",
+    "Começa com a consequência mais chocante, com um número, e só depois diz a causa. Sem 'E se' no início.",
+    "Põe o espectador dentro da cena, a tratá-lo por 'tu', no momento em que acontece (ex.: 'Acordas e o Sol não nasceu.')."
+  ],
+  "hooks_since": "2026-12-24"
 }

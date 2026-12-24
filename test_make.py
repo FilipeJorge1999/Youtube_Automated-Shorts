@@ -1,0 +1,33 @@
+"""Self-checks for the logic that decides when and what to publish. Run: python test_make.py"""
+import datetime as D
+import make
+
+U = D.UTC
+# 09:00 Lisbon: UTC in winter, 08:00 UTC in summer; too close to the slot means the next day
+assert make.next_slot(D.datetime(2026, 12, 24, 23, 50, tzinfo=U)) == D.datetime(2026, 12, 25, 9, tzinfo=U)
+assert make.next_slot(D.datetime(2026, 12, 25, 1, 30, tzinfo=U)) == D.datetime(2026, 12, 25, 9, tzinfo=U)
+assert make.next_slot(D.datetime(2026, 12, 25, 8, 45, tzinfo=U)) == D.datetime(2026, 12, 26, 9, tzinfo=U)
+assert make.next_slot(D.datetime(2027, 7, 1, 2, 0, tzinfo=U)) == D.datetime(2027, 7, 1, 8, tzinfo=U)
+
+now = D.datetime(2027, 1, 20, tzinfo=U)
+plan = {"hooks": ["a", "b"], "hooks_since": "2027-01-01"}
+ep = lambda h, v, day=5: {"hook_experiment": h, "date": f"2027-01-{day:02}T09:00+00:00", "stats": {"viewCount": v}}
+old = {"hook_experiment": "a", "date": "2026-12-01T09:00+00:00", "stats": {"viewCount": 9999}}
+assert make.pick_hook(plan, [old], now) == "a"  # videos from before the test don't count
+assert make.pick_hook(plan, [ep("a", 1)], now) == "b"
+full = [ep("a", 100)] * 4 + [ep("b", 300)] * 4
+assert make.pick_hook(plan, full, now) == "b"
+assert make.pick_hook(plan, full + [ep("a", 9999, 19)] * 9, now) == "b"  # too young to judge
+
+s = {"id": "x", "style": ""}
+make.llm_json = lambda *a, **k: {"topics": ["n1", 5, "q1"]}
+plan = {"queue": {"x": ["q1"]}, "inbox_ideas": ["mine"]}
+make.refill_queue(s, plan, [])
+assert plan == {"queue": {"x": ["mine", "q1", "n1"]}}
+
+sc = {"topic": "t", "sentences": ["um", "dois"], "headlines": ["1", "2"], "tags": ["t"]}
+make.llm_json = lambda *a, **k: {**sc, "sentences": ["só uma"]}
+assert make.edit_script(sc, s, "h") is sc  # a broken edit keeps the draft
+make.llm_json = lambda *a, **k: {**sc, "sentences": ["UM", "dois"]}
+assert make.edit_script(sc, s, "h")["sentences"][0] == "UM"
+print("ok")

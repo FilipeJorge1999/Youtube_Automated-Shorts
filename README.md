@@ -1,11 +1,12 @@
 # YouTube agent
 
-Publica um YouTube Short por dia, sozinho, e melhora-se 1x por semana.
+Publica um YouTube Short por dia, sozinho, às 9h de Lisboa, e aprende com as visualizações em cada execução.
 
 | Parte | Onde corre | Custo |
 |---|---|---|
 | `make.py`: guião → voz → vídeo → YouTube → Google Drive | GitHub Actions (`.github/workflows/publish.yml`) | 0 créditos Claude; Gemini no nível gratuito |
-| `REVIEW.md`: estatísticas, ROI, novos temas, testes de gancho | tarefa agendada Claude, 1x/semana | 1 execução curta por semana |
+| Teste de ganchos e novos temas a partir das visualizações (`pick_hook`, `refill_queue`) | a mesma execução | 0 |
+| `REVIEW.md`: estratégia e ROI | quando pedires ao Claude | 1 execução curta |
 
 Voz: OmniVoice (grátis, offline, clona sempre a mesma voz de `voices/e-se.wav`); se falhar, Gemini TTS, depois Piper. **Atenção:** o modelo OmniVoice é só para uso não comercial (CC-BY-NC). Quando o canal for monetizado, muda `"tts"` para `"gemini"` em `plan.json`. Música original gerada no código.
 Drive: cada MP4 é arquivado na pasta "youtube-agent videos", criada pelo agente. Na pasta `DRIVE_INBOX_ID` podes largar `.txt` com ideias de temas (uma por linha) e `.mp3` de música (tem de ser tua ou livre de direitos).
@@ -26,5 +27,5 @@ Drive: cada MP4 é arquivado na pasta "youtube-agent videos", criada pelo agente
 6. Actions → publish → **Run workflow** para testar já.
 
 ## Mudar coisas
-Séries, voz, cores, fila de temas e o teste de gancho em curso estão todos em `plan.json`. A revisão semanal edita este ficheiro; tu também podes.
-Teste local sem publicar: `python make.py` sem as variáveis Google cria só `out/*.mp4`.
+Séries, voz, cores, fila de temas e o teste de gancho em curso estão todos em `plan.json`. O agente atualiza este ficheiro em cada execução; tu também podes.
+Testes: `python test_make.py`. Teste local sem publicar: `python make.py` sem as variáveis Google cria só `out/*.mp4`.

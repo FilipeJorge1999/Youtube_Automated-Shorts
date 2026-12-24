@@ -3,7 +3,7 @@
 
 Runs daily in GitHub Actions. Without Google OAuth env vars it only renders out/<file>.mp4 (local test).
 """
-import base64, datetime, functools, json, os, pathlib, random, re, subprocess, time
+import base64, datetime, functools, json, os, pathlib, random, re, statistics, subprocess, time, zoneinfo
 import numpy as np, requests
 from urllib.parse import quote
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -99,25 +99,24 @@ def github_models(prompt):
     raise RuntimeError("all GitHub Models failed")
 
 
-def llm_json(prompt):
+def llm_json(prompt, rounds=3):
     """Gemini first, then GitHub Models; if both are out, wait and retry rather than lose the video."""
     gem = lambda: gemini("text", {"contents": [{"parts": [{"text": prompt}]}],
                                   "generationConfig": {"responseMimeType": "application/json"}})["text"]
-    for rnd in range(3):
+    for rnd in range(rounds):
         for fn in (gem, lambda: github_models(prompt)):
             try:
                 t = fn()
                 return json.loads(t[t.find("{"):t.rfind("}") + 1])  # tolerate ```json fences
             except (RuntimeError, ValueError, KeyError, requests.RequestException) as e:
                 print("LLM failed:", e)
-        if rnd < 2:
+        if rnd < rounds - 1:
             print("all LLMs busy, waiting 10 min")
             time.sleep(600)
     raise RuntimeError("no LLM available")
 
 
 def write_script(s, topic, ep, past, hook):
-    # shortcut: no live fact-checking (Gemini search grounding can't be combined with JSON output); add a grounded verify pass if a wrong fact ever ships.
     prompt = f"""Escreve o episódio {ep} de uma série de YouTube Shorts.
 Regras da série: {s['style'].replace('{next}', str(ep + 1))}
 Experiência de gancho atual: {hook}
@@ -133,6 +132,7 @@ Responde só JSON: {{"topic": str, "title": str, "description": "2 frases de gan
         if n <= MAX_CHARS:
             break
         prompt += f"\nA tua última versão tinha {n} caracteres nas frases. Reescreve com no máximo {MAX_CHARS - 50} caracteres no total."
+    sc = edit_script(sc, s, hook)
     # model output is untrusted; check everything used later so nothing can crash after the YouTube upload
     assert all(isinstance(sc.get(k), str) and sc[k] for k in ("topic", "title", "description")), sc
     assert isinstance(sc.get("tags"), list) and len(sc["sentences"]) == len(sc["headlines"]) >= 3, sc
@@ -140,6 +140,30 @@ Responde só JSON: {{"topic": str, "title": str, "description": "2 frases de gan
     if not (isinstance(sc.get("broll"), list) and len(sc["broll"]) == len(sc["sentences"])):
         sc["broll"] = [None] * len(sc["sentences"])  # b-roll is optional: scenes fall back to the drawn background
     return sc
+
+
+def edit_script(sc, s, hook):
+    """Second LLM pass: wrong facts, weak opening, Brazilian wording. Any problem keeps the first draft."""
+    # shortcut: the editor checks facts from memory, not live search; add a grounded pass if a wrong fact ever ships.
+    try:
+        new = llm_json(f"""És o editor exigente de uma série de YouTube Shorts. Corrige este guião e devolve o MESMO JSON completo, com as mesmas chaves e o mesmo número de elementos em cada lista.
+1. Factos: confirma cada número e afirmação. O que for falso, exagerado ou duvidoso, troca por um facto certo sobre o mesmo tema.
+2. Frase 1: tem de prender em 2 segundos, no máximo 9 palavras, e seguir esta regra: {hook}
+3. Cada frase tem de acrescentar uma consequência nova e concreta, da menos para a mais surpreendente. Corta frases vagas.
+4. Português europeu natural para ser lido em voz alta.
+5. headlines, visuals e broll têm de mostrar exatamente a frase da mesma posição.
+Regras da série: {s['style']}
+Máximo {MAX_CHARS - 50} caracteres somando as frases.
+Guião: {json.dumps(sc, ensure_ascii=False)}""", rounds=1)
+        n = len(sc["sentences"])
+        assert all(isinstance(new.get(k), type(v)) and new[k] for k, v in sc.items() if v), "missing keys"
+        assert all(len(new[k]) == n and all(isinstance(x, str) and x for x in new[k]) for k in ("sentences", "headlines")), "list lengths"
+        assert sum(map(len, new["sentences"])) <= MAX_CHARS, "too long"
+        print("edited opening:", sc["sentences"][0], "->", new["sentences"][0])
+        return new
+    except Exception as e:
+        print("editor pass skipped:", e)
+        return sc
 
 
 def pcm_from_file(path):
@@ -231,12 +255,12 @@ def build_voice(s, sentences):
     rms = lambda a: np.sqrt(np.mean(a.astype(np.float32) ** 2)) or 1
     # fixed speech level for every engine, so the music sits at the same distance under any voice
     clips = [np.clip(a * (VOICE_RMS / rms(a)), -32767, 32767).astype(np.int16) for a in clips]
-    parts, spans, t = [np.zeros(SR // 2, np.int16)], [], 0.5
+    parts, spans, t = [np.zeros(SR // 10, np.int16)], [], 0.1  # speak at once: viewers swipe in the first second
     for a in clips:
         spans.append((t, t + len(a) / SR))
         parts += [a, np.zeros(int(SR * 0.3), np.int16)]
         t += len(a) / SR + 0.3
-    parts.append(np.zeros(int(SR * 1.5), np.int16))
+    parts.append(np.zeros(int(SR * 0.3), np.int16))  # short tail: Shorts loop, dead air loses the replay
     return np.concatenate(parts), spans, engine
 
 
@@ -506,7 +530,7 @@ def render(s, sc, ep, voice, spans, path):
                 print("b-roll unreadable:", media, e)
     print("b-roll scenes:", sum(stock), "/", len(spans))
     sc["credits"] = sorted(sources)
-    dim = Image.new("RGBA", (W, H), (0, 0, 0, 90))  # footage is busy: darken so text stays readable
+    dim = Image.new("RGBA", (W, H), (0, 0, 0, 25))  # light touch: the text has its own outline and box
     heads = []
     for i, h in enumerate(sc["headlines"]):
         heads.append(text_img(h.upper(), 104 if i else 120, color if (i == 0 or any(c.isdigit() for c in h)) else (255, 255, 255)))
@@ -520,7 +544,7 @@ def render(s, sc, ep, voice, spans, path):
     d.rounded_rectangle((60, 120, 60 + bw, 200), 40, fill=(10, 10, 25, 200), outline=color, width=5)
     d.text((90, 160), label, font=f, fill=color, anchor="lm")
     shade = Image.new("RGBA", (W, H))
-    shade.putalpha(Image.fromarray((np.linspace(0, 170, H)[:, None] * np.ones((1, W))).astype(np.uint8)))
+    shade.putalpha(Image.fromarray((np.linspace(0, 90, H)[:, None] * np.ones((1, W))).astype(np.uint8)))
 
     cmd = ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
            "-f", "s16le", "-ar", str(SR), "-ac", "1", "-i", OUT / "voice.raw",
@@ -551,7 +575,7 @@ def render(s, sc, ep, voice, spans, path):
         frame.alpha_composite(shade)
         frame.alpha_composite(pill)
         hd = heads[i]
-        pop = min(1, (t - starts[i]) / 0.3)
+        pop = min(1, (t - starts[i]) / 0.3) if i else 1  # the first frame must already show the headline
         sc_ = 0.85 + 0.15 * (1 + 2.7 * (pop - 1) ** 3 + 1.7 * (pop - 1) ** 2)  # back-out ease
         hd2 = hd.resize((max(1, int(hd.width * sc_)), max(1, int(hd.height * sc_))))
         hd2.putalpha(hd2.getchannel("A").point(lambda v: v * pop))
@@ -599,7 +623,16 @@ def resumable(url, tok, meta, path):
     return ok(r).json()
 
 
-def youtube_upload(tok, s, sc, ep, path):
+def next_slot(now, hour=9, tz="Europe/Lisbon"):
+    """Next fixed publishing time. GitHub starts scheduled runs hours late, so YouTube does the timing."""
+    t = (now + datetime.timedelta(minutes=30)).astimezone(zoneinfo.ZoneInfo(tz))
+    slot = t.replace(hour=hour, minute=0, second=0, microsecond=0)
+    if slot < t:
+        slot += datetime.timedelta(days=1)
+    return slot.astimezone(datetime.UTC)
+
+
+def youtube_upload(tok, s, sc, ep, path, publish_at=None):
     tags = (s["hashtags"] + ["#" + t.replace(" ", "") for t in sc["tags"][:2]])[:5]
     desc = f"{sc['description']}\n\n{s['description_footer'].replace('{next}', str(ep + 1))}\n\n{' '.join(tags)}"
     if sc.get("credits"):
@@ -607,7 +640,8 @@ def youtube_upload(tok, s, sc, ep, path):
     v = resumable("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status", tok, {
         "snippet": {"title": sc["title"], "description": desc, "tags": sc["tags"], "categoryId": "27",
                     "defaultLanguage": s["language"], "defaultAudioLanguage": s["language"]},
-        "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False,
+        "status": {**({"privacyStatus": "private", "publishAt": publish_at.strftime("%Y-%m-%dT%H:%M:%SZ")} if publish_at
+                      else {"privacyStatus": "public"}), "selfDeclaredMadeForKids": False,
                    "containsSyntheticMedia": s.get("ai_disclosure", False) or "IA (Wan 2.2)" in sc.get("credits", [])}}, path)
     # Unaudited API projects get forced to private by YouTube; record what we actually got.
     return v["id"], v["status"]["privacyStatus"]
@@ -625,7 +659,7 @@ def drive_upload(tok, path, plan):
 
 
 def drive_inbox(tok, plan):
-    """Downloads from the Drive inbox folder: .txt = topic ideas (for the weekly review), .mp3 = background music."""
+    """Downloads from the Drive inbox folder: .txt = topic ideas (go to the front of the queue), .mp3 = background music."""
     folder = os.environ.get("DRIVE_INBOX_ID")
     if not folder:
         return
@@ -653,6 +687,7 @@ def refresh_stats(tok, log):
         e["stats"] = {k: int(x) for k, x in v["statistics"].items() if x.isdigit()}
         e["privacy"] = v["status"]["privacyStatus"]
         e["ai_label"] = v["status"].get("containsSyntheticMedia", False)
+        e["upload_status"] = v["status"].get("rejectionReason") or v["status"].get("uploadStatus")
     try:  # retention = best signal for hook quality; optional
         r = requests.get("https://youtubeanalytics.googleapis.com/v2/reports", headers=h, timeout=60, params={
             "ids": "channel==MINE", "startDate": "2020-01-01", "endDate": datetime.date.today().isoformat(),
@@ -669,6 +704,42 @@ def refresh_stats(tok, log):
                 print("ep", e["ep"], e.get("ai_label"), e["stats"].get("viewCount"), e["stats"]["sources"], r.get("error", ""))
     except Exception as e:
         print("analytics skipped:", e)
+
+
+def pick_hook(plan, log, now=None):
+    """Tries every opening style 4 times, then keeps the one with the best median views (videos 2+ days live)."""
+    # shortcut: 4 videos per hook is a rough signal (views swing 10x between videos); raise it once the channel is steadier.
+    now = now or datetime.datetime.now(datetime.UTC)
+    seen = {h: [e for e in log if e.get("hook_experiment") == h and e["date"] >= plan["hooks_since"]] for h in plan["hooks"]}
+    least = min(plan["hooks"], key=lambda h: len(seen[h]))
+    if len(seen[least]) < 4:
+        return least
+    old = lambda e: now - datetime.datetime.fromisoformat(e.get("publish_at", e["date"])) > datetime.timedelta(days=2)
+    med = {h: statistics.median([e["stats"].get("viewCount", 0) for e in es if old(e) and e.get("stats")] or [0]) for h, es in seen.items()}
+    print("hook medians:", med)
+    return max(med, key=med.get)
+
+
+def refill_queue(s, plan, log):
+    """The user's Drive ideas go first; when topics run low the LLM proposes more, steered by what got views."""
+    queue = plan["queue"].setdefault(s["id"], [])
+    ideas = plan.pop("inbox_ideas", [])
+    queue[:0] = [x for x in ideas if x not in queue]
+    if len(queue) >= 3:
+        return
+    done = sorted((e for e in log if e["series"] == s["id"]), key=lambda e: -e.get("stats", {}).get("viewCount", 0))
+    try:
+        new = llm_json(f"""Propõe 6 temas novos para uma série de YouTube Shorts em português europeu.
+Regras da série: {s['style']}
+Vídeos já feitos, com as visualizações (do melhor para o pior):
+{chr(10).join(f"{e.get('stats', {}).get('viewCount', 0)}: {e['topic']}" for e in done)}
+Quatro temas próximos dos que tiveram mais visualizações e dois diferentes, para experimentar. Nada repetido nem parecido com os já feitos ou com estes em fila: {queue}
+Cada tema tem de ter consequências reais, visuais e com números bem estabelecidos.
+Responde só JSON: {{"topics": ["E se ...?", ...]}}""", rounds=1)["topics"]
+        queue += [x for x in new if isinstance(x, str) and x and x not in queue][:6]
+        print("new topics:", queue)
+    except Exception as e:  # an empty queue is fine: write_script then picks its own topic
+        print("topic refill skipped:", e)
 
 
 def too_soon(last, now=None):
@@ -701,9 +772,12 @@ def main():
     active = [s for s in plan["series"] if s.get("active")]
     s = random.choices(active, [x["weight"] for x in active])[0]
     ep = s["first_episode"] + sum(e["series"] == s["id"] for e in log)
-    queue = plan["queue"].setdefault(s["id"], [])
+    plan["hook_experiment"] = pick_hook(plan, log)
+    refill_queue(s, plan, log)
+    queue = plan["queue"][s["id"]]
     topic = queue[0] if queue else None
     sc = write_script(s, topic, ep, [e["title"] for e in log if e["series"] == s["id"]], plan.get("hook_experiment", ""))
+    print("script:", json.dumps({k: sc.get(k) for k in ("title", "sentences", "headlines", "broll")}, ensure_ascii=False))
     job = ai_clips_start(sc)  # the GPU job runs on Kaggle while the voice is made here
     voice, spans, engine = build_voice(s, sc["sentences"])
     sc["ai_media"] = ai_clips_wait(job)
@@ -713,8 +787,11 @@ def main():
     if not tok or os.environ.get("DRY_RUN") == "true":
         print("Test run: nothing uploaded or logged.")
         return
-    vid, privacy = youtube_upload(tok, s, sc, ep, path)
-    entry = {"date": datetime.datetime.now(datetime.UTC).isoformat(timespec="minutes"), "series": s["id"], "ep": ep,
+    # scheduled runs go live at the fixed hour; a manual run publishes right away
+    slot = next_slot(datetime.datetime.now(datetime.UTC)) if os.environ.get("GITHUB_EVENT_NAME") == "schedule" else None
+    vid, privacy = youtube_upload(tok, s, sc, ep, path, slot)
+    now = datetime.datetime.now(datetime.UTC)
+    entry = {"date": now.isoformat(timespec="minutes"), "publish_at": (slot or now).isoformat(timespec="minutes"), "series": s["id"], "ep": ep,
              "language": s["language"], "title": sc["title"], "topic": sc["topic"], "hook": sc["sentences"][0],
              "hook_experiment": plan.get("hook_experiment", ""), "tts": engine, "seconds": round(len(voice) / SR, 1),
              "youtube_id": vid, "privacy": privacy, "url": f"https://youtube.com/shorts/{vid}"}
