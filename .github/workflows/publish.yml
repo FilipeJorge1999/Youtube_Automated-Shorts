@@ -8,6 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run: { type: boolean, default: false, description: "Teste: não publicar, guardar o MP4 para ouvir" }
+      series: { type: string, default: "", description: "Série a usar: e-se ou golpe (vazio = a que estiver em falta)" }
       stats_only: { type: boolean, default: false, description: "Só atualizar estatísticas (não publica)" }
       force_fallback: { type: boolean, default: false, description: "Teste: fingir que o Gemini está esgotado (plano B)" }
 permissions:
@@ -43,6 +44,7 @@ jobs:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
           KAGGLE_USERNAME: ${{ vars.KAGGLE_USERNAME }}
           DRY_RUN: ${{ inputs.dry_run }}
+          SERIES: ${{ inputs.series }}
           STATS_ONLY: ${{ inputs.stats_only }}
           FORCE_FALLBACK: ${{ inputs.force_fallback }}
       - if: ${{ inputs.dry_run }}

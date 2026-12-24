@@ -3,7 +3,7 @@
 
 Runs daily in GitHub Actions. Without Google OAuth env vars it only renders out/<file>.mp4 (local test).
 """
-import base64, datetime, functools, io, json, os, pathlib, random, re, statistics, subprocess, time, zoneinfo
+import base64, datetime, functools, io, json, os, pathlib, re, statistics, subprocess, time, zoneinfo
 import numpy as np, requests
 from urllib.parse import quote
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -135,7 +135,7 @@ Responde só JSON: {{"topic": str, "title": str, "description": "2 frases de gan
         if n <= MAX_CHARS:
             break
         prompt += f"\nA tua última versão tinha {n} caracteres nas frases. Reescreve com no máximo {MAX_CHARS - 50} caracteres no total."
-    sc = edit_script(sc, s, hook)
+    sc = edit_script(sc, s, hook, topic)
     # model output is untrusted; check everything used later so nothing can crash after the YouTube upload
     assert all(isinstance(sc.get(k), str) and sc[k] for k in ("topic", "title", "description")), sc
     assert isinstance(sc.get("tags"), list) and len(sc["sentences"]) == len(sc["headlines"]) >= 3, sc
@@ -145,7 +145,7 @@ Responde só JSON: {{"topic": str, "title": str, "description": "2 frases de gan
     return sc
 
 
-def edit_script(sc, s, hook):
+def edit_script(sc, s, hook, topic=None):
     """Second LLM pass: wrong facts, weak opening, Brazilian wording. Any problem keeps the first draft."""
     # shortcut: the editor checks facts from memory, not live search; add a grounded pass if a wrong fact ever ships.
     try:
@@ -156,6 +156,7 @@ def edit_script(sc, s, hook):
 4. Português europeu natural para ser lido em voz alta.
 5. Cada frase tem de falar de algo concreto que se possa FILMAR (um sítio, objeto, astro, pessoa a fazer algo); reescreve as abstratas. headlines, visuals e broll têm de mostrar exatamente a frase da mesma posição.
 Regras da série: {s['style']}
+Tema pedido: {topic or sc['topic']}
 Máximo {MAX_CHARS - 50} caracteres somando as frases.
 Guião: {json.dumps(sc, ensure_ascii=False)}""", rounds=1)
         n = len(sc["sentences"])
@@ -397,12 +398,12 @@ def kaggle(method, body):
     return ok(r).json()
 
 
-def ai_clips_start(sc):
+def ai_clips_start(sc, style):
     """Starts one Kaggle GPU job that renders a clip per scene; returns a handle, or None (stock media then)."""
     if not (os.environ.get("KAGGLE_API_TOKEN") and os.environ.get("KAGGLE_USERNAME")):
         return None
     prompts = [v or (b or "").split("|")[0] for v, b in zip(sc.get("visuals") or [None] * len(sc["sentences"]), sc["broll"])]
-    prompts = [p.strip() + ", cinematic, vertical video" if p and p.strip() else "abstract soft light, cinematic" for p in prompts]
+    prompts = [f"{p.strip()}, {style}, vertical video" if p and p.strip() else f"abstract soft light, {style}" for p in prompts]
     run = datetime.datetime.now(datetime.UTC).strftime("%Y%m%d%H%M")
     text = (ROOT / "kaggle" / "wan2gp_job.py").read_text().replace('"RUN_ID"', json.dumps(run)).replace(
         "PROMPTS = []", f"PROMPTS = {json.dumps(prompts)}")
@@ -546,6 +547,20 @@ def cover(img, w, h):
     return img.crop(((img.width - w) // 2, (img.height - h) // 2, (img.width - w) // 2 + w, (img.height - h) // 2 + h))
 
 
+def comic(path):
+    """Redraws a photo or clip as flat-coloured comic art, moving at 12 drawings per second like hand animation."""
+    video = path.suffix == ".mp4"
+    out = path.with_name(path.stem + "-comic" + (".mp4" if video else ".png"))
+    flt = (f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}," + ("fps=12," if video else "") + f"scale={W // 2}:{H // 2},"
+           "bilateral=sigmaS=6:sigmaR=0.12,bilateral=sigmaS=6:sigmaR=0.12,split[a][b];"
+           "[a]format=yuv444p,lutyuv=y='trunc(val/36)*36+18',eq=saturation=1.5:contrast=1.15,format=gbrp[c];"  # few flat tones
+           "[b]format=gray,gblur=1.2,edgedetect=low=0.06:high=0.14,negate,gblur=0.6,format=gbrp[e];"  # ink outlines
+           f"[c][e]blend=all_mode=multiply,scale={W}:{H}:flags=lanczos" + (",format=yuv420p" if video else ""))
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(path), "-filter_complex", flt, "-an",
+                    *(["-t", "12", "-c:v", "libx264", "-preset", "veryfast"] if video else ["-frames:v", "1"]), str(out)], check=True)
+    return out
+
+
 def clip_frames(path, seconds):
     """Yields W x H RGB frames of a clip, cropped to fill the screen and looped to the scene length."""
     p = subprocess.Popen(["ffmpeg", "-v", "error", "-stream_loop", "-1", "-i", path, "-t", f"{seconds:.3f}", "-an",
@@ -594,6 +609,8 @@ def render(s, sc, ep, voice, spans, path):
         if i in found:
             kind, media, src = found[i]
             try:
+                if s.get("look") == "comic" and not src.startswith("IA"):  # AI clips are already drawn (series "ai_style")
+                    media = comic(media)
                 if kind == "image":
                     bgs[i] = cover(Image.open(media), int(W * 1.1), int(H * 1.1))  # photos get the slow zoom
                 else:
@@ -780,6 +797,15 @@ def refresh_stats(tok, log):
         print("analytics skipped:", e)
 
 
+def pick_series(plan, log):
+    """Shares episodes by weight, always the series furthest behind. A curated series (checked facts only) rests when its queue is empty."""
+    ready = [s for s in plan["series"] if s.get("active") and not (s.get("curated") and not plan["queue"].get(s["id"]))]
+    if want := os.environ.get("SERIES"):
+        return next(s for s in ready if s["id"] == want)
+    count = lambda s: sum(e["series"] == s["id"] and e["date"] >= plan["hooks_since"] for e in log)
+    return min(ready, key=lambda s: (count(s) + 1) / s["weight"])
+
+
 def pick_hook(plan, log, now=None):
     """Tries every opening style 4 times, then keeps the one with the best median views (videos 2+ days live)."""
     # shortcut: 4 videos per hook is a rough signal (views swing 10x between videos); raise it once the channel is steadier.
@@ -797,6 +823,8 @@ def pick_hook(plan, log, now=None):
 def refill_queue(s, plan, log):
     """The user's Drive ideas go first; when topics run low the LLM proposes more, steered by what got views."""
     queue = plan["queue"].setdefault(s["id"], [])
+    if s.get("curated"):  # real people and events: topics carry facts checked by hand, never invented by the LLM
+        return
     ideas = plan.pop("inbox_ideas", [])
     queue[:0] = [x for x in ideas if x not in queue]
     if len(queue) >= 3:
@@ -843,16 +871,15 @@ def main():
         drive_tok = None
     if drive_tok:
         drive_inbox(drive_tok, plan)
-    active = [s for s in plan["series"] if s.get("active")]
-    s = random.choices(active, [x["weight"] for x in active])[0]
+    s = pick_series(plan, log)
     ep = s["first_episode"] + sum(e["series"] == s["id"] for e in log)
-    plan["hook_experiment"] = pick_hook(plan, log)
+    plan["hook_experiment"] = pick_hook(plan | {"hooks": s.get("hooks", plan["hooks"])}, log)
     refill_queue(s, plan, log)
     queue = plan["queue"][s["id"]]
     topic = queue[0] if queue else None
     sc = write_script(s, topic, ep, [e["title"] for e in log if e["series"] == s["id"]], plan.get("hook_experiment", ""))
     print("script:", json.dumps({k: sc.get(k) for k in ("title", "sentences", "headlines", "broll")}, ensure_ascii=False))
-    job = ai_clips_start(sc)  # the GPU job runs on Kaggle while the voice is made here
+    job = ai_clips_start(sc, s.get("ai_style", "cinematic"))  # the GPU job runs on Kaggle while the voice is made here
     voice, spans, engine = build_voice(s, sc["sentences"])
     sc["ai_media"] = ai_clips_wait(job)
     path = OUT / f"{s['id']}-ep{ep}.mp4"

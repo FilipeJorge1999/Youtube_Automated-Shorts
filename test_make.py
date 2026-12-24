@@ -19,6 +19,13 @@ full = [ep("a", 100)] * 4 + [ep("b", 300)] * 4
 assert make.pick_hook(plan, full, now) == "b"
 assert make.pick_hook(plan, full + [ep("a", 9999, 19)] * 9, now) == "b"  # too young to judge
 
+two = {"hooks_since": "2027-01-01", "queue": {"g": ["t"]}, "series": [{"id": "e", "active": True, "weight": 2}, {"id": "g", "active": True, "weight": 1, "curated": True}]}
+order = []
+for _ in range(6):
+    order.append(make.pick_series(two, [{"series": x, "date": "2027-01-02"} for x in order])["id"])
+assert order.count("g") == 2 and "gg" not in "".join(order)
+assert make.pick_series(two | {"queue": {}}, [{"series": "e", "date": "2027-01-02"}] * 9)["id"] == "e"  # no checked facts left: rest
+
 s = {"id": "x", "style": ""}
 make.llm_json = lambda *a, **k: {"topics": ["n1", 5, "q1"]}
 plan = {"queue": {"x": ["q1"]}, "inbox_ideas": ["mine"]}

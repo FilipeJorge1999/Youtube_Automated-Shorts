@@ -4,7 +4,7 @@
     {
       "id": "e-se",
       "active": true,
-      "weight": 1,
+      "weight": 2,
       "language": "pt-PT",
       "brand": "E SE...?",
       "color": "#FFCC33",
@@ -28,6 +28,42 @@
       "omnivoice_ref": "voices/e-se.wav",
       "omnivoice_ref_text": "E se um asteroide caísse no meio do Atlântico? Em poucos minutos, uma onda gigante chegaria a Lisboa.",
       "omnivoice_speed": 0.7
+    },
+    {
+      "id": "golpe",
+      "active": true,
+      "weight": 1,
+      "curated": true,
+      "brand": "O GOLPE",
+      "color": "#FF5A36",
+      "bg": [
+        "#1a0f0a",
+        "#3a1410"
+      ],
+      "first_episode": 1,
+      "look": "comic",
+      "ai_style": "2D hand-drawn animation, vintage comic book style, bold ink outlines, flat muted colors, dramatic shadows",
+      "language": "pt-PT",
+      "voice": "Algieba",
+      "voice_style": "calmly and warmly, at a relaxed pace, in European Portuguese with a Lisbon accent (not Brazilian)",
+      "piper_voice": "pt_PT-tugão-medium",
+      "tts": "omnivoice",
+      "omnivoice_ref": "voices/e-se.wav",
+      "omnivoice_ref_text": "E se um asteroide caísse no meio do Atlântico? Em poucos minutos, uma onda gigante chegaria a Lisboa.",
+      "omnivoice_speed": 0.7,
+      "style": "Série 'O Golpe' em português europeu: um golpe ou roubo verdadeiro contado como um mini-filme de suspense. 7 frases curtas, ~400 caracteres no total. Frase 1: gancho. Frases 2-3: quem era e qual era o plano. Frases 4-5: como o executou, com o momento em que quase falhou ou o pormenor mais ousado. Frase 6: como foi descoberto. Frase 7: como acabou, com a maior reviravolta. Usa SÓ os factos dados no tema: não acrescentes nomes, números, datas nem diálogos. Conta os factos sem elogiar o crime nem ensinar a fazê-lo. Nunca peças para subscrever na voz. Nos visuals, descreve a personagem principal SEMPRE com as mesmas palavras (roupa, idade, bigode...), na época certa. No broll, pesquisa objetos e sítios (ex. 'old banknotes | money printing'), não nomes de pessoas.",
+      "title_rule": "o golpe em 3-7 palavras, a parte mais incrível primeiro + 1 emoji + ' #shorts', máximo 45 caracteres antes de #shorts. Ex.: 'Ele vendeu a Torre Eiffel 🗼 #shorts'.",
+      "hashtags": [
+        "#ogolpe",
+        "#historiasreais",
+        "#historia"
+      ],
+      "description_footer": "Qual golpe contamos a seguir? 👇 Subscreve para o EP. {next}!",
+      "hooks": [
+        "Começa pela parte mais inacreditável do golpe, dita como um facto simples.",
+        "Começa dentro da cena, no momento de maior tensão, no presente.",
+        "Começa com um número impressionante do golpe."
+      ]
     }
   ],
   "queue": {
@@ -35,6 +71,16 @@
       "E se vivesses um ano em Marte?",
       "E se a luz fosse muito mais lenta?",
       "E se vivesses em Vénus?"
+    ],
+    "golpe": [
+      "O português que enganou a gráfica das notas verdadeiras. Factos: Alves dos Reis, 1925. Falsificou um contrato em nome do Banco de Portugal. Convenceu a Waterlow, em Londres, a gráfica que imprimia notas portuguesas oficiais. Ela imprimiu cerca de 200 mil notas de 500 escudos com o Vasco da Gama. Fundou com esse dinheiro o Banco Angola e Metrópole e quis controlar o próprio Banco de Portugal. Foi descoberto quando apareceram duas notas com o mesmo número. Foi preso em dezembro de 1925 e condenado a 20 anos.",
+      "O homem que vendeu a Torre Eiffel. Factos: Victor Lustig, Paris, 1925. Fez-se passar por funcionário do governo francês. Disse a negociantes de sucata que a torre ia ser desmontada e vendida como ferro-velho, em segredo. Escolheu André Poisson, que pagou e ainda deu um suborno. Poisson teve tanta vergonha que não foi à polícia. Por isso Lustig voltou a Paris e tentou vender a torre outra vez.",
+      "O roubo que tornou a Mona Lisa famosa. Factos: Vincenzo Peruggia, 21 de agosto de 1911. Tinha trabalhado no Louvre e ajudado a fazer as caixas de proteção dos quadros. Guardou a Mona Lisa numa mala com fundo falso, no seu quarto em Paris. A polícia interrogou-o e não encontrou nada. Passados mais de dois anos, escreveu a um negociante de arte de Florença assinando 'Leonardo'. O negociante desconfiou e chamou o diretor de um museu. Foi preso em Florença em dezembro de 1913.",
+      "O túnel até ao cofre do Banco Central. Factos: Fortaleza, Brasil, agosto de 2005. Um grupo alugou uma casa perto do banco e abriu uma falsa empresa de relva artificial, para ninguém estranhar a terra que saía. Escavou um túnel de cerca de 80 metros, com luz e ar condicionado. Num fim de semana levou cerca de 3,5 toneladas de notas, mais de 160 milhões de reais. O roubo só foi descoberto na segunda-feira, quando o banco abriu. A maior parte do dinheiro nunca foi recuperada. Não digas nomes.",
+      "O homem que inventou um país. Factos: Gregor MacGregor, Londres, 1822. Dizia ser o príncipe de Poyais, um país que não existia, na América Central. Vendeu terras e obrigações de um empréstimo de 200 mil libras. Cerca de 250 pessoas embarcaram para lá. Encontraram só selva. Mais de metade morreu. Tentou o mesmo esquema em França. Morreu em Caracas, em 1845, sem nunca ter sido condenado.",
+      "O sapateiro que prendeu um presidente da câmara. Factos: Wilhelm Voigt, sapateiro, Alemanha, 16 de outubro de 1906. Comprou um uniforme de capitão em segunda mão. Deu ordens a soldados verdadeiros na rua e eles seguiram-no. Foi à câmara de Köpenick, perto de Berlim, prendeu o presidente e o tesoureiro e levou cerca de 4000 marcos. Foi apanhado dez dias depois. O caso fez rir a Alemanha, tornou-se um herói popular e o imperador Guilherme II perdoou-o.",
+      "O falsificador que teve de provar que era culpado. Factos: Han van Meegeren, pintor holandês. Um Vermeer falso feito por ele foi parar às mãos de Hermann Göring, o número dois nazi. Em maio de 1945 foi preso, acusado de vender património holandês aos nazis. Para se salvar, confessou que o quadro era falso, mas não acreditaram. Pintou então outro 'Vermeer' sob vigilância, para o provar. A acusação de colaborar com os nazis caiu. Em novembro de 1947 foi condenado a um ano por falsificação e morreu pouco depois, sem cumprir a pena.",
+      "O roubo de diamantes estragado por uma sandes. Factos: Antuérpia, Bélgica, fim de semana de 15 e 16 de fevereiro de 2003. Um cofre com 10 camadas de segurança. Um grupo italiano levou mais de 100 milhões de dólares em diamantes, ouro e joias. Deitaram o lixo do assalto junto a uma autoestrada. O dono do terreno chamou a polícia. No lixo havia uma sandes meio comida, com ADN que ajudou a identificar o líder. Foi condenado a 10 anos. A maior parte dos diamantes nunca apareceu. Não digas nomes."
     ]
   },
   "hook_experiment": "Começa com a pergunta 'E se...?'.",

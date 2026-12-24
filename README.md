@@ -26,6 +26,10 @@ Drive: cada MP4 é arquivado na pasta "youtube-agent videos", criada pelo agente
    - Variable (opcional): `DRIVE_INBOX_ID`, o ID da tua pasta inbox (a parte final do link da pasta na Drive)
 6. Actions → publish → **Run workflow** para testar já.
 
+## Séries
+- **E se...?** (2 em cada 3 episódios): os temas novos são propostos pelo Gemini a partir das visualizações.
+- **O Golpe** (1 em cada 3): golpes reais, com imagem de banda desenhada (`"look": "comic"`). Os temas trazem os factos já confirmados em fontes; quando a fila acaba, a série para até haver casos novos.
+
 ## Mudar coisas
 Séries, voz, cores, fila de temas e o teste de gancho em curso estão todos em `plan.json`. O agente atualiza este ficheiro em cada execução; tu também podes.
 Testes: `python test_make.py`. Teste local sem publicar: `python make.py` sem as variáveis Google cria só `out/*.mp4`.
