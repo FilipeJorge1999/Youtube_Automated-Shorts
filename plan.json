@@ -72,7 +72,6 @@
       "E se vivesses em Vénus?"
     ],
     "golpe": [
-      "O português que enganou a gráfica das notas verdadeiras. Factos: Alves dos Reis, 1925. Falsificou um contrato em nome do Banco de Portugal. Convenceu a Waterlow, em Londres, a gráfica que imprimia notas portuguesas oficiais. Ela imprimiu cerca de 200 mil notas de 500 escudos com o Vasco da Gama. Fundou com esse dinheiro o Banco Angola e Metrópole e quis controlar o próprio Banco de Portugal. Foi descoberto quando apareceram duas notas com o mesmo número. Foi preso em dezembro de 1925 e condenado a 20 anos.",
       "O homem que vendeu a Torre Eiffel. Factos: Victor Lustig, Paris, 1925. Fez-se passar por funcionário do governo francês. Disse a negociantes de sucata que a torre ia ser desmontada e vendida como ferro-velho, em segredo. Escolheu André Poisson, que pagou e ainda deu um suborno. Poisson teve tanta vergonha que não foi à polícia. Por isso Lustig voltou a Paris e tentou vender a torre outra vez.",
       "O roubo que tornou a Mona Lisa famosa. Factos: Vincenzo Peruggia, 21 de agosto de 1911. Tinha trabalhado no Louvre e ajudado a fazer as caixas de proteção dos quadros. Guardou a Mona Lisa numa mala com fundo falso, no seu quarto em Paris. A polícia interrogou-o e não encontrou nada. Passados mais de dois anos, escreveu a um negociante de arte de Florença assinando 'Leonardo'. O negociante desconfiou e chamou o diretor de um museu. Foi preso em Florença em dezembro de 1913.",
       "O túnel até ao cofre do Banco Central. Factos: Fortaleza, Brasil, agosto de 2005. Um grupo alugou uma casa perto do banco e abriu uma falsa empresa de relva artificial, para ninguém estranhar a terra que saía. Escavou um túnel de cerca de 80 metros, com luz e ar condicionado. Num fim de semana levou cerca de 3,5 toneladas de notas, mais de 160 milhões de reais. O roubo só foi descoberto na segunda-feira, quando o banco abriu. A maior parte do dinheiro nunca foi recuperada. Não digas nomes.",
@@ -82,7 +81,7 @@
       "O roubo de diamantes estragado por uma sandes. Factos: Antuérpia, Bélgica, fim de semana de 15 e 16 de fevereiro de 2003. Um cofre com 10 camadas de segurança. Um grupo italiano levou mais de 100 milhões de dólares em diamantes, ouro e joias. Deitaram o lixo do assalto junto a uma autoestrada. O dono do terreno chamou a polícia. No lixo havia uma sandes meio comida, com ADN que ajudou a identificar o líder. Foi condenado a 10 anos. A maior parte dos diamantes nunca apareceu. Não digas nomes."
     ]
   },
-  "hook_experiment": "Começa com a consequência mais chocante, com um número, e só depois diz a causa. Sem 'E se' no início.",
+  "hook_experiment": "Começa pela parte mais inacreditável do golpe, dita como um facto simples.",
   "roi": [],
   "drive_folder": "1SAFwyaWQGJOaYQc3oacXKzZHNEXyTD8O",
   "hooks": [

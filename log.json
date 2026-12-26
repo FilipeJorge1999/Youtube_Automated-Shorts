@@ -277,7 +277,7 @@
   "url": "https://youtube.com/shorts/fgC-9ASiuIE",
   "drive_id": "1x4sg7GpdEjpZaz4PNJzbLMrhogzCzRD6",
   "stats": {
-   "viewCount": 0,
+   "viewCount": 1,
    "likeCount": 0,
    "dislikeCount": 0,
    "favoriteCount": 0,
@@ -308,7 +308,7 @@
   "url": "https://youtube.com/shorts/p7mntLFlsy8",
   "drive_id": "1JeV49tLH5KKWvThT7TlytTXhkgFQmeKe",
   "stats": {
-   "viewCount": 20,
+   "viewCount": 19,
    "likeCount": 0,
    "dislikeCount": 0,
    "favoriteCount": 0,
@@ -319,7 +319,7 @@
    "sources": {
     "YT_CHANNEL": 1,
     "YT_OTHER_PAGE": 1,
-    "SHORTS": 13
+    "SHORTS": 18
    }
   },
   "ai_label": false,
@@ -341,19 +341,19 @@
   "url": "https://youtube.com/shorts/uGvOrlZzYMQ",
   "drive_id": "1l9o_mzaaZ-gxa3InQoq6jts-FEJ0_ze4",
   "stats": {
-   "viewCount": 346,
+   "viewCount": 345,
    "likeCount": 8,
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "avg_view_pct": 59.9,
-   "avg_view_s": 14,
+   "avg_view_pct": 54.89999999999999,
+   "avg_view_s": 13,
    "subs": 0,
    "sources": {
     "NO_LINK_OTHER": 0,
-    "YT_SEARCH": 4,
+    "YT_SEARCH": 6,
     "YT_OTHER_PAGE": 1,
-    "SHORTS": 245
+    "SHORTS": 337
    }
   },
   "ai_label": false,
@@ -375,12 +375,19 @@
   "url": "https://youtube.com/shorts/1mZBL2jb9cQ",
   "drive_id": "1MoUFcIcuiqqqQzemcV4Gikdc-Di6J8bc",
   "stats": {
-   "viewCount": 566,
-   "likeCount": 6,
+   "viewCount": 590,
+   "likeCount": 7,
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "sources": {}
+   "avg_view_pct": 44.55,
+   "avg_view_s": 11,
+   "subs": 1,
+   "sources": {
+    "NO_LINK_OTHER": 0,
+    "YT_SEARCH": 8,
+    "SHORTS": 171
+   }
   },
   "ai_label": false,
   "upload_status": "processed"
@@ -402,7 +409,7 @@
   "url": "https://youtube.com/shorts/yjetnQQdons",
   "drive_id": "1ul0OEkmXPrdl1kn4vWUzIRWtQWL9SrR1",
   "stats": {
-   "viewCount": 1102,
+   "viewCount": 1126,
    "likeCount": 16,
    "dislikeCount": 0,
    "favoriteCount": 0,
@@ -425,12 +432,12 @@
   "tts": "omnivoice",
   "seconds": 22.7,
   "youtube_id": "vg4niBQTKhQ",
-  "privacy": "private",
+  "privacy": "public",
   "url": "https://youtube.com/shorts/vg4niBQTKhQ",
   "drive_id": "1xFbo_MeiQF-lzjh1CuW4JQ5q0Otd7e-2",
   "stats": {
-   "viewCount": 0,
-   "likeCount": 0,
+   "viewCount": 96,
+   "likeCount": 2,
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
@@ -438,5 +445,22 @@
   },
   "ai_label": false,
   "upload_status": "processed"
+ },
+ {
+  "date": "2026-12-26T00:06+00:00",
+  "publish_at": "2026-12-26T09:00+00:00",
+  "series": "golpe",
+  "ep": 1,
+  "language": "pt-PT",
+  "title": "Imprimiu notas reais na gráfica oficial 💸 #shorts",
+  "topic": "Alves dos Reis e o Golpe do Banco de Portugal",
+  "hook": "Um homem fez a gráfica oficial imprimir dinheiro real.",
+  "hook_experiment": "Começa pela parte mais inacreditável do golpe, dita como um facto simples.",
+  "tts": "omnivoice",
+  "seconds": 25.2,
+  "youtube_id": "znkA-7Nh3X8",
+  "privacy": "private",
+  "url": "https://youtube.com/shorts/znkA-7Nh3X8",
+  "drive_id": "1i99twUOI33pj2JgjDBliBZhAsMwIUtac"
  }
 ]
