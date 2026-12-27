@@ -66,6 +66,10 @@ make.time.time = (lambda c: lambda: next(c))(iter(range(0, 10**7, 3000)))  # no 
 assert {i: v[1] for i, v in make.pick_media(sc, [0, 1]).items()} == {0: "x", 1: "z"}  # no vision: first unused
 make.clip_judge = lambda sc, pools: {0: {"x": 10, "y": 30}, 1: {"z": 25}}
 assert {i: v[1] for i, v in make.pick_media(sc, [0, 1]).items()} == {0: "y", 1: "z"}  # Gemini out: CLIP decides
+who = {"sentences": ["a", "Forjou um contrato.", "c"], "headlines": ["A", "B", "C"]}
+make.say_name(who, "t. Nome a dizer: Han van Meegeren. Factos: ...")
+assert who["sentences"][1] == "Chamava-se Han van Meegeren. Forjou um contrato." and who["headlines"][1] == "Han van Meegeren"
+assert make.say_name(who, "sem nome")["sentences"][0] == "a"
 calls = []
 make.gemini = lambda kind, body: calls.append(kind) or (down() if kind == "text" else {"text": '{"a": 1}'})
 assert llm_json("x") == {"a": 1} and calls == ["text", "lite"]

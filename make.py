@@ -148,13 +148,23 @@ Responde só JSON: {{"topic": str, "title": str, "description": "2 frases de gan
         if n <= MAX_CHARS:
             break
         prompt += f"\nA tua última versão tinha {n} caracteres nas frases. Reescreve com no máximo {MAX_CHARS - 50} caracteres no total."
-    sc = edit_script(sc, s, hook, topic)
+    sc = say_name(edit_script(sc, s, hook, topic), topic)
     # model output is untrusted; check everything used later so nothing can crash after the YouTube upload
     assert all(isinstance(sc.get(k), str) and sc[k] for k in ("topic", "title", "description")), sc
     assert isinstance(sc.get("tags"), list) and len(sc["sentences"]) == len(sc["headlines"]) >= 3, sc
     sc["title"] = sc["title"][:100]
     if not (isinstance(sc.get("broll"), list) and len(sc["broll"]) == len(sc["sentences"])):
         sc["broll"] = [None] * len(sc["sentences"])  # b-roll is optional: scenes fall back to the drawn background
+    return sc
+
+
+def say_name(sc, topic):
+    """Topics may carry "Nome a dizer: X.": the viewer must hear and read who the story is about."""
+    if (m := re.search(r"Nome a dizer: ([^.]+)\.", topic or "")) and len(sc["sentences"]) > 1:
+        if not any(m[1] in x for x in sc["sentences"][:3]):
+            sc["sentences"][1] = f"Chamava-se {m[1]}. {sc['sentences'][1]}"
+        if not any(m[1].lower() in x.lower() for x in sc["headlines"]):
+            sc["headlines"][1] = m[1]
     return sc
 
 
@@ -954,13 +964,14 @@ def main():
     now = datetime.datetime.now(datetime.UTC)
     if slot and slot < now + datetime.timedelta(minutes=5):  # the wait ran past the slot: publish now
         slot = None
+    tok = google_token()  # Google tokens last 1 h; waiting for Gemini and the AI clips takes longer
     vid, privacy = youtube_upload(tok, s, sc, ep, path, slot)
     entry = {"date": now.isoformat(timespec="minutes"), "publish_at": (slot or now).isoformat(timespec="minutes"), "series": s["id"], "ep": ep,
              "language": s["language"], "title": sc["title"], "topic": sc["topic"], "hook": sc["sentences"][0],
              "hook_experiment": plan.get("hook_experiment", ""), "tts": engine, "seconds": round(len(voice) / SR, 1),
              "youtube_id": vid, "privacy": privacy, "url": f"https://youtube.com/shorts/{vid}"}
     try:
-        entry["drive_id"] = drive_upload(drive_tok, path, plan) if drive_tok else None
+        entry["drive_id"] = drive_upload(google_token("GOOGLE_DRIVE_TOKEN"), path, plan) if drive_tok else None
     except Exception as e:  # the video is already on YouTube; don't lose the log entry over the archive copy
         print("Drive archive failed:", e)
     if topic:
