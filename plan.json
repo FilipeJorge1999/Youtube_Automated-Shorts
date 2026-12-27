@@ -68,8 +68,13 @@
   ],
   "queue": {
     "e-se": [
-      "E se a luz fosse muito mais lenta?",
-      "E se vivesses em Vénus?"
+      "E se vivesses em Vénus?",
+      "E se a Terra fosse duas vezes maior?",
+      "E se a Terra perdesse a atmosfera durante 5 segundos?",
+      "E se a Terra rodasse duas vezes mais depressa?",
+      "E se o Sol explodisse como uma supernova?",
+      "E se o campo magnético da Terra desaparecesse?",
+      "E se a velocidade do som fosse igual à da luz?"
     ],
     "golpe": [
       "O homem que vendeu a Torre Eiffel. Nome a dizer: Victor Lustig. Factos: Victor Lustig, Paris, 1925. Fez-se passar por funcionário do governo francês. Disse a negociantes de sucata que a torre ia ser desmontada e vendida como ferro-velho, em segredo. Escolheu André Poisson, que pagou e ainda deu um suborno. Poisson teve tanta vergonha que não foi à polícia. Por isso Lustig voltou a Paris e tentou vender a torre outra vez.",
@@ -81,7 +86,7 @@
       "O roubo de diamantes estragado por uma sandes. Factos: Antuérpia, Bélgica, fim de semana de 15 e 16 de fevereiro de 2003. Um cofre com 10 camadas de segurança. Um grupo italiano levou mais de 100 milhões de dólares em diamantes, ouro e joias. Deitaram o lixo do assalto junto a uma autoestrada. O dono do terreno chamou a polícia. No lixo havia uma sandes meio comida, com ADN que ajudou a identificar o líder. Foi condenado a 10 anos. A maior parte dos diamantes nunca apareceu. Não digas nomes."
     ]
   },
-  "hook_experiment": "Começa dentro da cena, no momento de maior tensão, no presente.",
+  "hook_experiment": "Põe o espectador dentro da cena, a tratá-lo por 'tu', no momento em que acontece (ex.: 'Acordas e o Sol não nasceu.').",
   "roi": [],
   "drive_folder": "1SAFwyaWQGJOaYQc3oacXKzZHNEXyTD8O",
   "hooks": [

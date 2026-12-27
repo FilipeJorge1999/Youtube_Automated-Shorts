@@ -246,12 +246,7 @@
    "commentCount": 0,
    "avg_view_pct": 81.09,
    "avg_view_s": 22,
-   "subs": 1,
-   "sources": {
-    "NO_LINK_OTHER": 0,
-    "YT_SEARCH": 1,
-    "SHORTS": 74
-   }
+   "subs": 1
   },
   "ai_label": false,
   "upload_status": "processed"
@@ -277,7 +272,12 @@
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "sources": {}
+   "avg_view_pct": 33.58,
+   "avg_view_s": 8,
+   "subs": 0,
+   "sources": {
+    "SHORTS": 1
+   }
   },
   "ai_label": false,
   "upload_status": "processed"
@@ -331,7 +331,7 @@
   "url": "https://youtube.com/shorts/uGvOrlZzYMQ",
   "drive_id": "1l9o_mzaaZ-gxa3InQoq6jts-FEJ0_ze4",
   "stats": {
-   "viewCount": 345,
+   "viewCount": 346,
    "likeCount": 8,
    "dislikeCount": 0,
    "favoriteCount": 0,
@@ -370,14 +370,14 @@
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "avg_view_pct": 49.66,
+   "avg_view_pct": 49.58,
    "avg_view_s": 12,
    "subs": 2,
    "sources": {
     "NO_LINK_OTHER": 0,
-    "YT_CHANNEL": 5,
+    "YT_CHANNEL": 6,
     "YT_SEARCH": 19,
-    "SHORTS": 543
+    "SHORTS": 574
    }
   },
   "ai_label": false,
@@ -405,15 +405,16 @@
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "avg_view_pct": 59.5,
+   "avg_view_pct": 59.98,
    "avg_view_s": 12,
    "subs": 3,
    "sources": {
     "NO_LINK_OTHER": 0,
     "SUBSCRIBER": 1,
-    "YT_CHANNEL": 1,
-    "YT_SEARCH": 27,
-    "SHORTS": 1081
+    "YT_CHANNEL": 8,
+    "YT_SEARCH": 28,
+    "YT_OTHER_PAGE": 0,
+    "SHORTS": 1159
    }
   },
   "ai_label": false,
@@ -441,7 +442,15 @@
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "sources": {}
+   "avg_view_pct": 37.89,
+   "avg_view_s": 8,
+   "subs": 0,
+   "sources": {
+    "NO_LINK_OTHER": 0,
+    "YT_CHANNEL": 3,
+    "YT_SEARCH": 2,
+    "SHORTS": 138
+   }
   },
   "ai_label": false,
   "upload_status": "processed"
@@ -459,11 +468,11 @@
   "tts": "omnivoice",
   "seconds": 25.2,
   "youtube_id": "znkA-7Nh3X8",
-  "privacy": "public",
+  "privacy": "private",
   "url": "https://youtube.com/shorts/znkA-7Nh3X8",
   "drive_id": "1i99twUOI33pj2JgjDBliBZhAsMwIUtac",
   "stats": {
-   "viewCount": 21,
+   "viewCount": 29,
    "likeCount": 1,
    "dislikeCount": 0,
    "favoriteCount": 0,
@@ -488,6 +497,33 @@
   "youtube_id": "emXY2Xv634Q",
   "privacy": "public",
   "url": "https://youtube.com/shorts/emXY2Xv634Q",
-  "drive_id": "1dWYflbifl_z6zGQsKP3vAfYKc4rZpdpB"
+  "drive_id": "1dWYflbifl_z6zGQsKP3vAfYKc4rZpdpB",
+  "stats": {
+   "viewCount": 88,
+   "likeCount": 1,
+   "dislikeCount": 0,
+   "favoriteCount": 0,
+   "commentCount": 0,
+   "sources": {}
+  },
+  "ai_label": false,
+  "upload_status": "processed"
+ },
+ {
+  "date": "2026-12-27T23:45+00:00",
+  "publish_at": "2026-12-28T09:00+00:00",
+  "series": "e-se",
+  "ep": 21,
+  "language": "pt-PT",
+  "title": "E se a Luz Fosse Muito Mais Lenta? 🐌💡 #shorts",
+  "topic": "E se a luz fosse muito mais lenta?",
+  "hook": "Acendes a luz e o feixe avança devagar.",
+  "hook_experiment": "Põe o espectador dentro da cena, a tratá-lo por 'tu', no momento em que acontece (ex.: 'Acordas e o Sol não nasceu.').",
+  "tts": "omnivoice",
+  "seconds": 23.7,
+  "youtube_id": "DkhR4I5-RRY",
+  "privacy": "private",
+  "url": "https://youtube.com/shorts/DkhR4I5-RRY",
+  "drive_id": "15JT7wTy2-ktc-VV7cVWIo-cRsi0B-pgx"
  }
 ]
