@@ -277,9 +277,6 @@
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "avg_view_pct": 94.42,
-   "avg_view_s": 24,
-   "subs": 0,
    "sources": {}
   },
   "ai_label": false,
@@ -306,10 +303,11 @@
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "avg_view_pct": 42.98,
-   "avg_view_s": 11,
+   "avg_view_pct": 35.41,
+   "avg_view_s": 9,
    "subs": 0,
    "sources": {
+    "YT_CHANNEL": 1,
     "YT_OTHER_PAGE": 1,
     "SHORTS": 18
    }
@@ -338,14 +336,14 @@
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "avg_view_pct": 54.89999999999999,
+   "avg_view_pct": 54.16,
    "avg_view_s": 13,
    "subs": 0,
    "sources": {
     "NO_LINK_OTHER": 0,
     "YT_SEARCH": 6,
     "YT_OTHER_PAGE": 1,
-    "SHORTS": 332
+    "SHORTS": 338
    }
   },
   "ai_label": false,
@@ -367,18 +365,19 @@
   "url": "https://youtube.com/shorts/1mZBL2jb9cQ",
   "drive_id": "1MoUFcIcuiqqqQzemcV4Gikdc-Di6J8bc",
   "stats": {
-   "viewCount": 595,
+   "viewCount": 594,
    "likeCount": 7,
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "avg_view_pct": 44.55,
-   "avg_view_s": 11,
-   "subs": 1,
+   "avg_view_pct": 49.66,
+   "avg_view_s": 12,
+   "subs": 2,
    "sources": {
     "NO_LINK_OTHER": 0,
-    "YT_SEARCH": 8,
-    "SHORTS": 171
+    "YT_CHANNEL": 5,
+    "YT_SEARCH": 19,
+    "SHORTS": 543
    }
   },
   "ai_label": false,
@@ -401,12 +400,21 @@
   "url": "https://youtube.com/shorts/yjetnQQdons",
   "drive_id": "1ul0OEkmXPrdl1kn4vWUzIRWtQWL9SrR1",
   "stats": {
-   "viewCount": 1165,
+   "viewCount": 1197,
    "likeCount": 16,
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "sources": {}
+   "avg_view_pct": 59.5,
+   "avg_view_s": 12,
+   "subs": 3,
+   "sources": {
+    "NO_LINK_OTHER": 0,
+    "SUBSCRIBER": 1,
+    "YT_CHANNEL": 1,
+    "YT_SEARCH": 27,
+    "SHORTS": 1081
+   }
   },
   "ai_label": false,
   "upload_status": "processed"
@@ -428,8 +436,8 @@
   "url": "https://youtube.com/shorts/vg4niBQTKhQ",
   "drive_id": "1xFbo_MeiQF-lzjh1CuW4JQ5q0Otd7e-2",
   "stats": {
-   "viewCount": 144,
-   "likeCount": 2,
+   "viewCount": 177,
+   "likeCount": 3,
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
@@ -451,12 +459,12 @@
   "tts": "omnivoice",
   "seconds": 25.2,
   "youtube_id": "znkA-7Nh3X8",
-  "privacy": "private",
+  "privacy": "public",
   "url": "https://youtube.com/shorts/znkA-7Nh3X8",
   "drive_id": "1i99twUOI33pj2JgjDBliBZhAsMwIUtac",
   "stats": {
-   "viewCount": 0,
-   "likeCount": 0,
+   "viewCount": 21,
+   "likeCount": 1,
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
@@ -464,5 +472,22 @@
   },
   "ai_label": false,
   "upload_status": "processed"
+ },
+ {
+  "date": "2026-12-27T12:30+00:00",
+  "publish_at": "2026-12-27T12:30+00:00",
+  "series": "golpe",
+  "ep": 1,
+  "language": "pt-PT",
+  "title": "Imprimiu o próprio dinheiro 💵 #shorts",
+  "topic": "Alves dos Reis",
+  "hook": "Alves dos Reis assina o contrato falso no escuro.",
+  "hook_experiment": "Começa dentro da cena, no momento de maior tensão, no presente.",
+  "tts": "omnivoice",
+  "seconds": 26.6,
+  "youtube_id": "emXY2Xv634Q",
+  "privacy": "public",
+  "url": "https://youtube.com/shorts/emXY2Xv634Q",
+  "drive_id": "1dWYflbifl_z6zGQsKP3vAfYKc4rZpdpB"
  }
 ]
