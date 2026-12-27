@@ -443,7 +443,7 @@ def ai_clips_start(sc, style):
     return {"run": run, "n": len(prompts), "t": time.time()}
 
 
-def ai_clips_wait(job, limit=100 * 60):
+def ai_clips_wait(job, limit=80 * 60):
     """Waits for the Kaggle job, downloads finished clips. Returns [path or None] per scene."""
     if not job:
         return []
@@ -913,6 +913,7 @@ def too_soon(last, now=None):
 
 # ---------- main ----------
 def main():
+    started = time.time()
     plan = json.loads((ROOT / "plan.json").read_text())
     log_path = ROOT / "log.json"
     log = json.loads(log_path.read_text()) if log_path.exists() else []
@@ -955,6 +956,10 @@ def main():
     job = ai_clips_start(sc, s.get("ai_style", "cinematic"))  # the GPU job runs on Kaggle while the voice is made here
     voice, spans, engine = build_voice(s, sc["sentences"])
     sc["ai_media"] = ai_clips_wait(job)
+    # Kaggle sometimes hangs on a bad machine: try once more if the 355 min limit of the run allows it
+    if job and not any(sc["ai_media"]) and time.time() - started < 200 * 60:
+        print("No AI clips, asking Kaggle once more")
+        sc["ai_media"] = ai_clips_wait(ai_clips_start(sc, s.get("ai_style", "cinematic")))
     path = OUT / f"{s['id']}-ep{ep}.mp4"
     render(s, sc, ep, voice, spans, path)
     print("rendered", path, f"{len(voice) / SR:.1f}s")
