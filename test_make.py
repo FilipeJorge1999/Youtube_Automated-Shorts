@@ -1,3 +1,4 @@
+import os
 """Self-checks for the logic that decides when and what to publish. Run: python test_make.py"""
 import datetime as D
 import make
@@ -70,6 +71,15 @@ who = {"sentences": ["a", "Forjou um contrato.", "c"], "headlines": ["A", "B", "
 make.say_name(who, "t. Nome a dizer: Han van Meegeren. Factos: ...")
 assert who["sentences"][1] == "Chamava-se Han van Meegeren. Forjou um contrato." and who["headlines"][1] == "Han van Meegeren"
 assert make.say_name(who, "sem nome")["sentences"][0] == "a"
+clock = [0]
+real_time, real_sleep = make.time.time, make.time.sleep
+make.time.time, make.time.sleep = lambda: clock[0], lambda s: clock.__setitem__(0, clock[0] + s)
+os.environ["KAGGLE_USERNAME"] = "x"
+make.download = lambda url, p: p
+make.kaggle = lambda m, b: {"files": [{"fileName": "clips/r_0.mp4", "url": "u"}]} if m.startswith("List") else (
+    {} if clock[0] < 9000 else {"status": "RUNNING"} if clock[0] < 11000 else {"status": "COMPLETE"})
+assert make.ai_clips_wait({"run": "r", "n": 1, "t": 0}, 290 * 60)[0] and 11000 <= clock[0] < 11100  # 150 min queued, then done
+make.time.time, make.time.sleep = real_time, real_sleep
 calls = []
 make.gemini = lambda kind, body: calls.append(kind) or (down() if kind == "text" else {"text": '{"a": 1}'})
 assert llm_json("x") == {"a": 1} and calls == ["text", "lite"]

@@ -443,19 +443,22 @@ def ai_clips_start(sc, style):
     return {"run": run, "n": len(prompts), "t": time.time()}
 
 
-def ai_clips_wait(job, limit=80 * 60):
+def ai_clips_wait(job, until):
     """Waits for the Kaggle job, downloads finished clips. Returns [path or None] per scene."""
     if not job:
         return []
     who = {"userName": os.environ["KAGGLE_USERNAME"], "kernelSlug": "eses-clips"}
-    seen_running = False
-    while time.time() - job["t"] < limit:
+    seen_running, running_since = False, None
+    while time.time() < until and time.time() - (running_since or time.time()) < 80 * 60:  # queueing for a GPU can take hours
         try:
-            st = kaggle("GetKernelSessionStatus", who).get("status", "")
+            st = kaggle("GetKernelSessionStatus", who).get("status") or "QUEUED"  # the API leaves out its zero value, QUEUED
         except Exception as e:
             print("Kaggle status failed:", e)
             st = ""
         seen_running |= st in ("QUEUED", "RUNNING")
+        if st == "RUNNING" and not running_since:
+            running_since = time.time()
+            print(f"Kaggle job running after {(running_since - job['t']) / 60:.0f} min in the queue")
         if st and st not in ("QUEUED", "RUNNING") and (seen_running or time.time() - job["t"] > 300):
             print("Kaggle job:", st)
             break
@@ -955,11 +958,12 @@ def main():
     print("script:", json.dumps({k: sc.get(k) for k in ("title", "sentences", "headlines", "broll")}, ensure_ascii=False))
     job = ai_clips_start(sc, s.get("ai_style", "cinematic"))  # the GPU job runs on Kaggle while the voice is made here
     voice, spans, engine = build_voice(s, sc["sentences"])
-    sc["ai_media"] = ai_clips_wait(job)
+    until = started + 290 * 60  # leaves an hour of the run's 355 min for matching, rendering and upload
+    sc["ai_media"] = ai_clips_wait(job, until)
     # Kaggle sometimes hangs on a bad machine: try once more if the 355 min limit of the run allows it
     if job and not any(sc["ai_media"]) and time.time() - started < 200 * 60:
         print("No AI clips, asking Kaggle once more")
-        sc["ai_media"] = ai_clips_wait(ai_clips_start(sc, s.get("ai_style", "cinematic")))
+        sc["ai_media"] = ai_clips_wait(ai_clips_start(sc, s.get("ai_style", "cinematic")), until)
     path = OUT / f"{s['id']}-ep{ep}.mp4"
     render(s, sc, ep, voice, spans, path)
     print("rendered", path, f"{len(voice) / SR:.1f}s")
