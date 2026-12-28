@@ -27,7 +27,7 @@ Drive: cada MP4 é arquivado na pasta "youtube-agent videos", criada pelo agente
 6. Actions → publish → **Run workflow** para testar já.
 
 ## Gemini sobrecarregado
-As execuções da noite esperam pelos modelos bons do Gemini (nova tentativa a cada 15 min). O modelo leve e os GitHub Models só entram se já não houver outra execução a tempo das 9h.
+As execuções da noite esperam pelos modelos bons do Gemini (nova tentativa a cada 15 min). Com o segredo `MISTRAL_API_KEY` (plano grátis da Mistral), o Mistral Large entra logo que o Gemini falhe, sem esperar. O modelo leve e os GitHub Models só entram se já não houver outra execução a tempo das 9h.
 
 ## Séries
 - **E se...?** (2 em cada 3 episódios): os temas novos são propostos pelo Gemini a partir das visualizações.

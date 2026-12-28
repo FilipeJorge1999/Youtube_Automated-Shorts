@@ -40,6 +40,13 @@ plan = {"queue": {"x": ["q1"]}, "inbox_ideas": ["mine"]}
 make.refill_queue(s, plan, [])
 assert plan == {"queue": {"x": ["mine", "q1", "n1"]}}
 
+real_gemini, make.gemini = make.gemini, lambda *a: (_ for _ in ()).throw(RuntimeError("out"))
+real_mistral, make.mistral = make.mistral, lambda p: '{"by": "mistral"}'
+make.os.environ["MISTRAL_API_KEY"] = "k"
+assert llm_json("p", wait=9999) == {"by": "mistral"}  # Gemini out: no waiting when Mistral answers
+del make.os.environ["MISTRAL_API_KEY"]
+make.gemini, make.mistral = real_gemini, real_mistral
+
 sc = {"topic": "t", "sentences": ["um", "dois"], "headlines": ["1", "2"], "tags": ["t"]}
 make.llm_json = lambda *a, **k: {**sc, "sentences": ["só uma"]}
 assert make.edit_script(sc, s, "h") is sc  # a broken edit keeps the draft
@@ -78,10 +85,13 @@ make.time.time = (lambda c: lambda: next(c))(iter(range(0, 10**7, 3000)))  # no 
 assert {i: v[1] for i, v in make.pick_media(sc, [0, 1]).items()} == {0: "x", 1: "z"}  # no vision: first unused
 make.clip_judge = lambda sc, pools: {0: {"x": 10, "y": 30}, 1: {"z": 25}}
 assert {i: v[1] for i, v in make.pick_media(sc, [0, 1]).items()} == {0: "y", 1: "z"}  # Gemini out: CLIP decides
-who = {"sentences": ["a", "Forjou um contrato.", "c"], "headlines": ["A", "B", "C"]}
-make.say_name(who, "t. Nome a dizer: Han van Meegeren. Factos: ...")
-assert who["sentences"][1] == "Chamava-se Han van Meegeren. Forjou um contrato." and who["headlines"][1] == "Han van Meegeren"
-assert make.say_name(who, "sem nome")["sentences"][0] == "a"
+who = {"sentences": ["a", "Meegeren forjou um contrato.", "c."], "headlines": ["A", "B", "C"], "title": "O falsificador", "description": "d"}
+han = "t. Nome a dizer: Han van Meegeren. Factos: ..."
+make.say_name(who, han)
+assert who["sentences"][2] == "c. Chamava-se Han van Meegeren." and who["headlines"][2] == "Han van Meegeren"
+assert [x[:7] for x in make.name_leaks(who, han)] == ["Frase 2"] and not make.name_leaks(who, "sem nome")
+assert make.say_name(who, "sem nome")["sentences"][0] == "a" and make.face_photo("sem nome") is None
+assert make.reveal(Image.new("RGB", (300, 400)), 1188, 2112).size == (1188, 2112)
 clock = [0]
 real_time, real_sleep = make.time.time, make.time.sleep
 make.time.time, make.time.sleep = lambda: clock[0], lambda s: clock.__setitem__(0, clock[0] + s)

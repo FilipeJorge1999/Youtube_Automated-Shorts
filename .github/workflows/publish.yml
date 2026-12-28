@@ -39,6 +39,7 @@ jobs:
           GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
           GOOGLE_DRIVE_TOKEN: ${{ secrets.GOOGLE_DRIVE_TOKEN }}
           DRIVE_INBOX_ID: ${{ vars.DRIVE_INBOX_ID }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}  # optional: free second LLM when Gemini is out
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}

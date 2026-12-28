@@ -6,7 +6,7 @@ Runs daily in GitHub Actions. Without Google OAuth env vars it only renders out/
 import base64, datetime, difflib, functools, io, json, os, pathlib, re, statistics, subprocess, time, zoneinfo
 import numpy as np, requests
 from urllib.parse import quote
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 ROOT = pathlib.Path(__file__).resolve().parent
 OUT = ROOT / "out"
@@ -114,14 +114,28 @@ def github_models(prompt):
     raise RuntimeError("all GitHub Models failed")
 
 
+def mistral(prompt):
+    """Free second strong LLM (Mistral's Experiment plan), for when free Gemini is overloaded or out of quota."""
+    r = requests.post("https://api.mistral.ai/v1/chat/completions", timeout=180,
+                      headers={"Authorization": f"Bearer {os.environ['MISTRAL_API_KEY']}"},
+                      json={"model": "mistral-large-latest", "messages": [{"role": "user", "content": prompt}],
+                            "response_format": {"type": "json_object"}})
+    if not r.ok:
+        raise RuntimeError(f"Mistral {r.status_code} {r.text[:160]}")
+    print("Mistral: ok")
+    return r.json()["choices"][0]["message"]["content"]
+
+
 def parse_json(t):
     return json.loads(t[t.find("{"):t.rfind("}") + 1])  # tolerate ```json fences
 
 
 def llm_json(prompt, wait=0, plan_b=True):
-    """Good Gemini models, waiting for them if allowed; plan B (lite Gemini, then GitHub Models) only after that."""
+    """Good Gemini models, then Mistral, then waiting for Gemini if allowed; plan B (lite Gemini, GitHub Models) only after that."""
     body = {"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"responseMimeType": "application/json"}}
     tries = [lambda: gemini_wait(body, wait)]
+    if os.environ.get("MISTRAL_API_KEY"):
+        tries = [lambda: gemini("text", body)["text"], lambda: mistral(prompt)] + tries
     if plan_b:
         tries += [lambda: gemini("lite", body)["text"], lambda: github_models(prompt)]
     for fn in tries:
@@ -163,14 +177,29 @@ Responde só JSON: {{"topic": str, "title": str, "description": "2 frases de gan
     return sc
 
 
+def hidden_name(topic):
+    """Topics may carry "Nome a dizer: X.": who the story is about, revealed with a photo in the last sentence."""
+    m = re.search(r"Nome a dizer: ([^.]+)\.", topic or "")
+    return m and m[1]
+
+
 def say_name(sc, topic):
-    """Topics may carry "Nome a dizer: X.": the viewer must hear and read who the story is about."""
-    if (m := re.search(r"Nome a dizer: ([^.]+)\.", topic or "")) and len(sc["sentences"]) > 1:
-        if not any(m[1] in x for x in sc["sentences"][:3]):
-            sc["sentences"][1] = f"Chamava-se {m[1]}. {sc['sentences'][1]}"
-        if not any(m[1].lower() in x.lower() for x in sc["headlines"]):
-            sc["headlines"][1] = m[1]
+    """The viewer must hear and read the name at the end."""
+    if name := hidden_name(topic):
+        if name not in sc["sentences"][-1]:
+            sc["sentences"][-1] += f" Chamava-se {name}."
+        sc["headlines"][-1] = name
     return sc
+
+
+def name_leaks(sc, topic):
+    """Places that give the name away before the last sentence."""
+    if not (name := hidden_name(topic)):
+        return []
+    last = name.split()[-1].lower()
+    early = {f"Frase {i}": x + " " + h for i, (x, h) in enumerate(zip(sc["sentences"][:-1], sc["headlines"]), 1)}
+    early |= {"Título": sc.get("title", ""), "Descrição": sc.get("description", "")}
+    return [f"{k}: diz o nome {name} antes do fim; troca-o por 'ele', 'este homem' ou o ofício (também no headline)." for k, x in early.items() if last in x.lower()]
 
 
 def review_script(sc, topic=None, wait=0):
@@ -183,12 +212,12 @@ Verifica frase a frase:
 - palavras como 'ela', 'isso' ou 'a' sem se perceber a que se referem; relação de causa que não se entende;
 - não se distingue o que é real do que é imaginado; frase estranha em português europeu falado;
 - pormenor inventado, se o tema trouxer 'Factos:' (só esses factos são permitidos).
-A premissa imaginária da série é aceite. Gostos pessoais e sugestões de estilo não são problemas. Se está tudo bem, devolve a lista vazia.
+A premissa imaginária da série é aceite. {"O nome da pessoa só é revelado na última frase, de propósito: não é um problema ela ser 'ele' ou 'este homem' até lá. " if hidden_name(topic) else ""}Gostos pessoais e sugestões de estilo não são problemas. Se está tudo bem, devolve a lista vazia.
 Tema: {topic or sc['topic']}
 Frases:
 {said}
 Responde só JSON: {{"problems": [{{"sentence": número, "problem": "o que está mal e como se corrige, numa frase"}}]}}""", wait=wait, plan_b=False)["problems"]
-    return [f"Frase {x['sentence']}: {x['problem']}" for x in found]
+    return [f"Frase {x['sentence']}: {x['problem']}" for x in found] + name_leaks(sc, topic)
 
 
 def polish(sc, s, hook, topic=None):
@@ -703,6 +732,21 @@ def comic(path):
     return out
 
 
+def reveal(img, w, h):
+    """The real photo, whole and unaltered, framed over a dark blurred copy of itself."""
+    bg = cover(img, w, h).filter(ImageFilter.GaussianBlur(40)).point(lambda v: v * 0.45)
+    img = ImageOps.contain(img.convert("RGB"), (860, 760))
+    img = ImageOps.expand(img, 14, (245, 240, 228))
+    bg.paste(img, ((w - img.width) // 2, h // 2 - 20 - img.height // 2))
+    return bg
+
+
+def face_photo(topic):
+    """Checked free-licence portrait kept in faces/, named after the person."""
+    p = ROOT / "faces" / f"{(hidden_name(topic) or '').lower().replace(' ', '-')}.jpg"
+    return p if p.is_file() else None
+
+
 def clip_frames(path, seconds):
     """Yields W x H RGB frames of a clip, cropped to fill the screen and looped to the scene length."""
     p = subprocess.Popen(["ffmpeg", "-v", "error", "-stream_loop", "-1", "-i", path, "-t", f"{seconds:.3f}", "-an",
@@ -761,6 +805,9 @@ def render(s, sc, ep, voice, spans, path):
                 stock[i] = True
             except Exception as e:  # unreadable image: keep the drawn background
                 print("b-roll unreadable:", media, e)
+    if photo := sc.get("photo"):
+        bgs[-1], clips[-1], stock[-1] = reveal(Image.open(photo), int(W * 1.1), int(H * 1.1)), None, False
+        sources.add("Foto: Wikimedia Commons (domínio público)")
     print("b-roll scenes:", sum(stock), "/", len(spans))
     sc["credits"] = sorted(sources)
     dim = Image.new("RGBA", (W, H), (0, 0, 0, 25))  # light touch: the text has its own outline and box
@@ -812,7 +859,7 @@ def render(s, sc, ep, voice, spans, path):
         sc_ = 0.85 + 0.15 * (1 + 2.7 * (pop - 1) ** 3 + 1.7 * (pop - 1) ** 2)  # back-out ease
         hd2 = hd.resize((max(1, int(hd.width * sc_)), max(1, int(hd.height * sc_))))
         hd2.putalpha(hd2.getchannel("A").point(lambda v: v * pop))
-        frame.alpha_composite(hd2, ((W - hd2.width) // 2, 620 - hd2.height // 2))
+        frame.alpha_composite(hd2, ((W - hd2.width) // 2, (400 if sc.get("photo") and i == len(spans) - 1 else 620) - hd2.height // 2))
         cap = next((c for c in caps if c[0] <= t < c[1]), None)
         if cap:
             if cap[2] not in cap_cache:
@@ -1041,6 +1088,7 @@ def main():
         print("Leaving this episode to the next scheduled run:", e)
         return
     print("script:", json.dumps({k: sc.get(k) for k in ("title", "sentences", "headlines", "broll")}, ensure_ascii=False))
+    sc["photo"] = face_photo(topic)
     job = ai_clips_start(sc, s.get("ai_style", "cinematic"))  # the GPU job runs on Kaggle while the voice is made here
     voice, spans, engine = build_voice(s, sc["sentences"])
     until = started + 290 * 60  # leaves an hour of the run's 355 min for matching, rendering and upload
