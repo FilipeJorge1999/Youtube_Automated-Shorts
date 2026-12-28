@@ -68,7 +68,6 @@
   ],
   "queue": {
     "e-se": [
-      "E se a luz andasse à velocidade de uma bicicleta? Ideia a explicar na frase 2: a luz real dá mais de sete voltas à Terra num segundo; aqui anda à velocidade de uma bicicleta (cerca de cinco metros por segundo). Factos por ordem: carregas no interruptor e a parede do fundo só se ilumina um ou dois segundos depois. Vês um amigo do outro lado da rua como ele estava há uns segundos, não como está agora. Nada pode ser mais rápido do que a luz, por isso nem de carro passavas dessa velocidade. A luz do Sol, que hoje demora oito minutos a chegar, demorava cerca de mil anos: víamos o Sol da Idade Média. Não uses outras velocidades, nem dilatação do tempo, nem contração do espaço.",
       "E se vivesses em Vénus?",
       "E se a Terra fosse duas vezes maior?",
       "E se a Terra perdesse a atmosfera durante 5 segundos?",
@@ -87,7 +86,7 @@
       "O roubo de diamantes estragado por uma sandes. Factos: Antuérpia, Bélgica, fim de semana de 15 e 16 de fevereiro de 2003. Um cofre com 10 camadas de segurança. Um grupo italiano levou mais de 100 milhões de dólares em diamantes, ouro e joias. Deitaram o lixo do assalto junto a uma autoestrada. O dono do terreno chamou a polícia. No lixo havia uma sandes meio comida, com ADN que ajudou a identificar o líder. Foi condenado a 10 anos. A maior parte dos diamantes nunca apareceu. Não digas nomes."
     ]
   },
-  "hook_experiment": "Põe o espectador dentro da cena, a tratá-lo por 'tu', no momento em que acontece (ex.: 'Acordas e o Sol não nasceu.').",
+  "hook_experiment": "Começa com a pergunta 'E se...?'.",
   "roi": [],
   "drive_folder": "1SAFwyaWQGJOaYQc3oacXKzZHNEXyTD8O",
   "hooks": [
