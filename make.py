@@ -153,7 +153,7 @@ Responde só JSON: {{"topic": str, "title": str, "description": "2 frases de gan
         if n <= MAX_CHARS and not unspeakable(sc.get("sentences", [])):
             break
         prompt += "\nNas frases escreve números e unidades por extenso." if n <= MAX_CHARS else f"\nA tua última versão tinha {n} caracteres nas frases. Reescreve com no máximo {MAX_CHARS - 50} caracteres no total."
-    sc = say_name(edit_script(sc, s, hook, topic), topic)
+    sc = polish(say_name(edit_script(sc, s, hook, topic), topic), s, hook, topic)
     # model output is untrusted; check everything used later so nothing can crash after the YouTube upload
     assert all(isinstance(sc.get(k), str) and sc[k] for k in ("topic", "title", "description")), sc
     assert isinstance(sc.get("tags"), list) and len(sc["sentences"]) == len(sc["headlines"]) >= 3, sc
@@ -173,7 +173,45 @@ def say_name(sc, topic):
     return sc
 
 
-def edit_script(sc, s, hook, topic=None):
+def review_script(sc, topic=None):
+    """A first-time listener: what in this script is wrong, contradictory or unclear?"""
+    said = "\n".join(f"{i}. {x}" for i, x in enumerate(sc["sentences"], 1))
+    found = llm_json(f"""És um crítico exigente. Ouves este YouTube Short uma única vez, sem ver o título. Não o reescrevas: aponta só problemas REAIS que fariam alguém não perceber, ou rir-se do erro.
+Verifica frase a frase:
+- contradição com outra frase ou com a premissa (ex.: dizer que nada supera a luz e depois perguntar se eras mais rápido do que ela);
+- afirmação falsa, ou exagerada ao ponto de ficar falsa (ex.: 'nenhum carro conseguia acelerar' quando só não podia passar um limite);
+- palavras como 'ela', 'isso' ou 'a' sem se perceber a que se referem; relação de causa que não se entende;
+- não se distingue o que é real do que é imaginado; frase estranha em português europeu falado;
+- pormenor inventado, se o tema trouxer 'Factos:' (só esses factos são permitidos).
+A premissa imaginária da série é aceite. Gostos pessoais e sugestões de estilo não são problemas. Se está tudo bem, devolve a lista vazia.
+Tema: {topic or sc['topic']}
+Frases:
+{said}
+Responde só JSON: {{"problems": [{{"sentence": número, "problem": "o que está mal e como se corrige, numa frase"}}]}}""", wait=600, plan_b=False)["problems"]
+    return [f"Frase {x['sentence']}: {x['problem']}" for x in found]
+
+
+def polish(sc, s, hook, topic=None):
+    """Review and fix, up to twice; the version with the fewest problems wins. A failed review never blocks an episode."""
+    best = None
+    try:
+        for turn in range(3):
+            problems = review_script(sc, topic)
+            print(f"review {turn + 1}:", problems or "ok")
+            if best is None or len(problems) < best[0]:
+                best = len(problems), sc
+            if not problems or turn == 2:
+                break
+            fixed = edit_script(sc, s, hook, topic, problems)
+            if fixed is sc:
+                break
+            sc = say_name(fixed, topic)
+    except Exception as e:
+        print("review skipped:", e)
+    return best[1] if best else sc
+
+
+def edit_script(sc, s, hook, topic=None, problems=()):
     """Second LLM pass: wrong facts, weak opening, Brazilian wording. Any problem keeps the first draft."""
     # shortcut: the editor checks facts from memory, not live search; add a grounded pass if a wrong fact ever ships.
     try:
@@ -183,10 +221,11 @@ def edit_script(sc, s, hook, topic=None):
 3. Clareza acima de tudo: alguém de 12 anos, que ouve uma só vez e não leu o título, tem de perceber a ideia até à frase 2 e porque é que cada frase vem depois da anterior. Se o guião for uma lista de factos ou números soltos, reescreve-o como uma história. Corta frases vagas.
 4. Português europeu natural para ser lido em voz alta; nas frases, números e unidades por extenso ('trinta quilómetros por hora', nunca '30 km/h').
 5. Cada frase tem de falar de algo concreto que se possa FILMAR (um sítio, objeto, astro, pessoa a fazer algo); reescreve as abstratas. headlines, visuals e broll têm de mostrar exatamente a frase da mesma posição.
+{"6. Um crítico encontrou estes problemas. Corrige-os todos, sem criar outros e sem mexer nas frases que estão bem: " + " | ".join(problems) if problems else ""}
 Regras da série: {s['style']}
 Tema pedido: {topic or sc['topic']}
 Máximo {MAX_CHARS - 50} caracteres somando as frases.
-Guião: {json.dumps(sc, ensure_ascii=False)}""", wait=1800, plan_b=False)  # lite models broke facts when editing
+Guião: {json.dumps(sc, ensure_ascii=False)}""", wait=600 if problems else 1800, plan_b=False)  # lite models broke facts when editing
         n = len(sc["sentences"])
         assert all(isinstance(new.get(k), type(v)) and new[k] for k, v in sc.items() if v), "missing keys"
         assert all(len(new[k]) == n and all(isinstance(x, str) and x for x in new[k]) for k in ("sentences", "headlines")), "list lengths"
@@ -303,7 +342,8 @@ novecentas mil milhão milhões km kmh quilómetro quilómetros quilômetro quil
 
 def clarity(text, heard):
     """0-1: how much of the sentence a listener gets. Numbers are left out, the recogniser writes them as digits."""
-    norm = lambda t: "".join(w for w in re.findall(r"[^\W\d_]+", t.lower()) if w not in NUMBERS)
+    # "duma" and "de uma" sound the same
+    norm = lambda t: "".join(w for w in re.findall(r"[^\W\d_]+", re.sub(r"\bdum(as?)?\b", "de", t.lower())) if w not in NUMBERS)
     return difflib.SequenceMatcher(None, norm(text), norm(heard), autojunk=False).ratio()
 
 

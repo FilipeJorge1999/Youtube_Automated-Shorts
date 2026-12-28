@@ -45,6 +45,15 @@ make.llm_json = lambda *a, **k: {**sc, "sentences": ["só uma"]}
 assert make.edit_script(sc, s, "h") is sc  # a broken edit keeps the draft
 make.llm_json = lambda *a, **k: {**sc, "sentences": ["UM", "dois"]}
 assert make.edit_script(sc, s, "h")["sentences"][0] == "UM"
+asked = iter([{"problems": [{"sentence": 1, "problem": "x"}]}, {**sc, "sentences": ["bom", "dois"]}, {"problems": []}])
+make.llm_json = lambda *a, **k: next(asked)
+assert make.polish(sc, s, "h")["sentences"][0] == "bom"  # reviewed, fixed, reviewed again
+two, one = [{"sentence": 1, "problem": "x"}] * 2, [{"sentence": 1, "problem": "x"}]
+asked = iter([{"problems": one}, {**sc, "sentences": ["pior", "dois"]}, {"problems": two}, {**sc, "sentences": ["pior2", "dois"]}, {"problems": two}])
+assert make.polish(sc, s, "h") is sc  # a fix that makes it worse loses
+asked = iter([{"wrong": 1}])
+assert make.polish(sc, s, "h") is sc  # a broken review keeps the script
+assert make.clarity("à velocidade duma bicicleta", "à velocidade de uma bicicleta") == 1
 import base64, io, json
 from PIL import Image
 Image.new("RGB", (8, 8)).save(b := io.BytesIO(), "JPEG")
