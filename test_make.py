@@ -85,4 +85,5 @@ make.gemini = lambda kind, body: calls.append(kind) or (down() if kind == "text"
 assert llm_json("x") == {"a": 1} and calls == ["text", "lite"]
 try: llm_json("x", plan_b=False); assert False
 except RuntimeError: assert calls == ["text", "lite", "text"]  # never the lite model
+assert make.unspeakable(["A 31 km/h, encolhe."]) and not make.unspeakable(["A trinta quilómetros por hora."])
 print("ok")

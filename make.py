@@ -132,6 +132,11 @@ def llm_json(prompt, wait=0, plan_b=True):
     raise RuntimeError("no LLM available")
 
 
+def unspeakable(sentences):
+    """Digits, % and km/h come out garbled in the voice; words do not."""
+    return bool(re.search(r"[\d%/]", " ".join(sentences)))
+
+
 def write_script(s, topic, ep, past, hook, wait=1200, plan_b=True):
     prompt = f"""Escreve o episódio {ep} de uma série de YouTube Shorts.
 Regras da série: {s['style'].replace('{next}', str(ep + 1))}
@@ -139,15 +144,15 @@ Experiência de gancho atual: {hook}
 Tema: {topic or 'escolhe tu um tema novo, muito viral, diferente destes já feitos: ' + '; '.join(past[-30:])}
 Usa só factos bem estabelecidos. Título: {s['title_rule']}
 Responde só JSON: {{"topic": str, "title": str, "description": "2 frases de gancho (as primeiras 125 letras contam)",
-"tags": [5 palavras-chave], "sentences": [7 frases curtas, MÁXIMO {MAX_CHARS - 50} caracteres somando todas], "headlines": [7 textos curtos de 2-5 palavras para o ecrã, um por frase],
+"tags": [5 palavras-chave], "sentences": [7 frases curtas, com números e unidades POR EXTENSO porque são lidas em voz alta ('trinta quilómetros por hora', nunca '30 km/h'), MÁXIMO {MAX_CHARS - 50} caracteres somando todas], "headlines": [7 textos curtos de 2-5 palavras para o ecrã, um por frase],
 "visuals": [7 descrições EM INGLÊS (15-30 palavras) de um plano de vídeo vertical cinematográfico que mostre EXATAMENTE o que cada frase diz: sujeito, ação, cenário, luz; sem texto, logótipos nem pessoas famosas],
 "broll": [7 pesquisas EM INGLÊS para vídeo de stock que mostre EXATAMENTE o que cada frase diz, cada uma "específica | mais geral", 1-3 palavras concretas e visíveis em cada lado, ex. "asteroid impact | meteor sky", "empty airport | airport terminal"]}}"""
     for _ in range(3):  # Shorts lose viewers fast: ask again until the script fits ~35 s of speech
         sc = llm_json(prompt, wait, plan_b)
         n = sum(len(x) for x in sc.get("sentences", []))
-        if n <= MAX_CHARS:
+        if n <= MAX_CHARS and not unspeakable(sc.get("sentences", [])):
             break
-        prompt += f"\nA tua última versão tinha {n} caracteres nas frases. Reescreve com no máximo {MAX_CHARS - 50} caracteres no total."
+        prompt += "\nNas frases escreve números e unidades por extenso." if n <= MAX_CHARS else f"\nA tua última versão tinha {n} caracteres nas frases. Reescreve com no máximo {MAX_CHARS - 50} caracteres no total."
     sc = say_name(edit_script(sc, s, hook, topic), topic)
     # model output is untrusted; check everything used later so nothing can crash after the YouTube upload
     assert all(isinstance(sc.get(k), str) and sc[k] for k in ("topic", "title", "description")), sc
@@ -175,8 +180,8 @@ def edit_script(sc, s, hook, topic=None):
         new = llm_json(f"""És o editor exigente de uma série de YouTube Shorts. Corrige este guião e devolve o MESMO JSON completo, com as mesmas chaves e o mesmo número de elementos em cada lista.
 1. Factos: confirma cada número e afirmação. O que for falso, exagerado ou duvidoso, troca por um facto certo sobre o mesmo tema.
 2. Frase 1: tem de prender em 2 segundos, no máximo 9 palavras, e seguir esta regra: {hook}
-3. Cada frase tem de acrescentar uma consequência nova e concreta, da menos para a mais surpreendente. Corta frases vagas.
-4. Português europeu natural para ser lido em voz alta.
+3. Clareza acima de tudo: alguém de 12 anos, que ouve uma só vez e não leu o título, tem de perceber a ideia até à frase 2 e porque é que cada frase vem depois da anterior. Se o guião for uma lista de factos ou números soltos, reescreve-o como uma história. Corta frases vagas.
+4. Português europeu natural para ser lido em voz alta; nas frases, números e unidades por extenso ('trinta quilómetros por hora', nunca '30 km/h').
 5. Cada frase tem de falar de algo concreto que se possa FILMAR (um sítio, objeto, astro, pessoa a fazer algo); reescreve as abstratas. headlines, visuals e broll têm de mostrar exatamente a frase da mesma posição.
 Regras da série: {s['style']}
 Tema pedido: {topic or sc['topic']}
@@ -186,6 +191,7 @@ Guião: {json.dumps(sc, ensure_ascii=False)}""", wait=1800, plan_b=False)  # lit
         assert all(isinstance(new.get(k), type(v)) and new[k] for k, v in sc.items() if v), "missing keys"
         assert all(len(new[k]) == n and all(isinstance(x, str) and x for x in new[k]) for k in ("sentences", "headlines")), "list lengths"
         assert sum(map(len, new["sentences"])) <= MAX_CHARS, "too long"
+        assert not unspeakable(new["sentences"]) or unspeakable(sc["sentences"]), "digits in the spoken text"
         print("edited opening:", sc["sentences"][0], "->", new["sentences"][0])
         return new
     except Exception as e:
