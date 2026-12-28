@@ -304,7 +304,6 @@
    "avg_view_s": 9,
    "subs": 0,
    "sources": {
-    "YT_CHANNEL": 1,
     "YT_OTHER_PAGE": 1,
     "SHORTS": 18
    }
@@ -333,7 +332,7 @@
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "avg_view_pct": 54.16,
+   "avg_view_pct": 53.67000000000001,
    "avg_view_s": 13,
    "subs": 0,
    "sources": {
@@ -372,9 +371,9 @@
    "subs": 2,
    "sources": {
     "NO_LINK_OTHER": 0,
-    "YT_CHANNEL": 6,
+    "YT_CHANNEL": 1,
     "YT_SEARCH": 19,
-    "SHORTS": 574
+    "SHORTS": 575
    }
   },
   "ai_label": false,
@@ -408,10 +407,10 @@
    "sources": {
     "NO_LINK_OTHER": 0,
     "SUBSCRIBER": 1,
-    "YT_CHANNEL": 8,
-    "YT_SEARCH": 28,
+    "YT_CHANNEL": 7,
+    "YT_SEARCH": 30,
     "YT_OTHER_PAGE": 0,
-    "SHORTS": 1159
+    "SHORTS": 1153
    }
   },
   "ai_label": false,
@@ -442,12 +441,7 @@
    "avg_view_pct": 37.89,
    "avg_view_s": 8,
    "subs": 0,
-   "sources": {
-    "NO_LINK_OTHER": 0,
-    "YT_CHANNEL": 3,
-    "YT_SEARCH": 2,
-    "SHORTS": 138
-   }
+   "sources": {}
   },
   "ai_label": false,
   "upload_status": "processed"
@@ -496,7 +490,7 @@
   "url": "https://youtube.com/shorts/emXY2Xv634Q",
   "drive_id": "1dWYflbifl_z6zGQsKP3vAfYKc4rZpdpB",
   "stats": {
-   "viewCount": 96,
+   "viewCount": 97,
    "likeCount": 1,
    "dislikeCount": 0,
    "favoriteCount": 0,
