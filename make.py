@@ -3,7 +3,7 @@
 
 Runs daily in GitHub Actions. Without Google OAuth env vars it only renders out/<file>.mp4 (local test).
 """
-import base64, datetime, functools, io, json, os, pathlib, re, statistics, subprocess, time, zoneinfo
+import base64, datetime, difflib, functools, io, json, os, pathlib, re, statistics, subprocess, time, zoneinfo
 import numpy as np, requests
 from urllib.parse import quote
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -265,9 +265,46 @@ def omnivoice_tts(s, text):
     # shortcut: OmniVoice weights are CC-BY-NC (non-commercial); switch plan.json "tts" to "gemini" once the channel is monetised
     import torch
     m, prompt = omnivoice_model(s["omnivoice_ref"], s["omnivoice_ref_text"])
-    torch.manual_seed(7)  # same voice clone + same seed every sentence and episode: a steady voice
-    a = m.generate(text=text, voice_clone_prompt=prompt, language="pt", speed=s.get("omnivoice_speed"))[0]
-    return trim((np.clip(a, -1, 1) * 32767).astype(np.int16))
+    best = None
+    for seed in (7, 8, 9, 10):  # same voice clone and seeds every episode: a steady voice
+        torch.manual_seed(seed)
+        a = m.generate(text=text, voice_clone_prompt=prompt, language="pt", speed=s.get("omnivoice_speed"))[0]
+        a = trim((np.clip(a, -1, 1) * 32767).astype(np.int16))
+        try:
+            heard = hear(a)
+        except Exception as e:  # the check is a bonus, never block an episode
+            print("diction check skipped:", e)
+            return a
+        score = clarity(text, heard)
+        print(f"diction {score:.2f} seed {seed}: {text} -> {heard}")
+        if not best or score > best[0]:
+            best = score, a
+        if score >= 0.95:
+            break
+    return best[1]
+
+
+@functools.cache
+def asr_model():
+    from transformers import pipeline
+    return pipeline("automatic-speech-recognition", "openai/whisper-small")
+
+
+def hear(a):
+    return asr_model()({"raw": a.astype(np.float32) / 32768, "sampling_rate": SR},
+                       generate_kwargs={"language": "pt", "task": "transcribe"})["text"].strip()
+
+
+NUMBERS = set("""um uma dois duas três quatro cinco seis sete oito nove dez onze doze treze catorze quinze dezasseis dezassete dezoito
+dezanove vinte trinta quarenta cinquenta sessenta setenta oitenta noventa cem cento duzentos duzentas trezentos trezentas
+quatrocentos quatrocentas quinhentos quinhentas seiscentos seiscentas setecentos setecentas oitocentos oitocentas novecentos
+novecentas mil milhão milhões km kmh quilómetro quilómetros quilômetro quilômetros e""".split())
+
+
+def clarity(text, heard):
+    """0-1: how much of the sentence a listener gets. Numbers are left out, the recogniser writes them as digits."""
+    norm = lambda t: "".join(w for w in re.findall(r"[^\W\d_]+", t.lower()) if w not in NUMBERS)
+    return difflib.SequenceMatcher(None, norm(text), norm(heard), autojunk=False).ratio()
 
 
 TTS = {"omnivoice": omnivoice_tts, "gemini": gemini_tts, "piper": piper_tts}
