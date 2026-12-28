@@ -807,7 +807,7 @@ def render(s, sc, ep, voice, spans, path):
                 print("b-roll unreadable:", media, e)
     if photo := sc.get("photo"):
         bgs[-1], clips[-1], stock[-1] = reveal(Image.open(photo), int(W * 1.1), int(H * 1.1)), None, False
-        sources.add("Foto: Wikimedia Commons (domínio público)")
+        sources.add("Foto: Wikimedia Commons")
     print("b-roll scenes:", sum(stock), "/", len(spans))
     sc["credits"] = sorted(sources)
     dim = Image.new("RGBA", (W, H), (0, 0, 0, 25))  # light touch: the text has its own outline and box

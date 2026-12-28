@@ -110,3 +110,5 @@ assert make.clarity("Acendes a luz e o feixe avança devagar.", "acende os aluno
 assert make.clarity("A trinta e um quilómetros por hora, para.", "A 31 km por hora, para.") == 1
 assert make.unspeakable(["A 31 km/h, encolhe."]) and not make.unspeakable(["A trinta quilómetros por hora."])
 print("ok")
+for t in json.load(open("plan.json"))["queue"].get("golpe", []):
+    assert not make.hidden_name(t) or make.face_photo(t), t  # every named case has its portrait
