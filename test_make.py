@@ -51,6 +51,8 @@ assert make.polish(sc, s, "h")["sentences"][0] == "bom"  # reviewed, fixed, revi
 two, one = [{"sentence": 1, "problem": "x"}] * 2, [{"sentence": 1, "problem": "x"}]
 asked = iter([{"problems": one}, {**sc, "sentences": ["pior", "dois"]}, {"problems": two}, {**sc, "sentences": ["pior2", "dois"]}, {"problems": two}])
 assert make.polish(sc, s, "h") is sc  # a fix that makes it worse loses
+asked = iter([{"problems": one}, {**sc, "sentences": ["bom", "dois"]}, {"wrong": 1}])
+assert make.polish(sc, s, "h")["sentences"][0] == "bom"  # Gemini out after the fix: keep the fix
 asked = iter([{"wrong": 1}])
 assert make.polish(sc, s, "h") is sc  # a broken review keeps the script
 assert make.clarity("à velocidade duma bicicleta", "à velocidade de uma bicicleta") == 1

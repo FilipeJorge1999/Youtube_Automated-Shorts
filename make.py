@@ -173,7 +173,7 @@ def say_name(sc, topic):
     return sc
 
 
-def review_script(sc, topic=None):
+def review_script(sc, topic=None, wait=0):
     """A first-time listener: what in this script is wrong, contradictory or unclear?"""
     said = "\n".join(f"{i}. {x}" for i, x in enumerate(sc["sentences"], 1))
     found = llm_json(f"""És um crítico exigente. Ouves este YouTube Short uma única vez, sem ver o título. Não o reescrevas: aponta só problemas REAIS que fariam alguém não perceber, ou rir-se do erro.
@@ -187,31 +187,33 @@ A premissa imaginária da série é aceite. Gostos pessoais e sugestões de esti
 Tema: {topic or sc['topic']}
 Frases:
 {said}
-Responde só JSON: {{"problems": [{{"sentence": número, "problem": "o que está mal e como se corrige, numa frase"}}]}}""", wait=600, plan_b=False)["problems"]
+Responde só JSON: {{"problems": [{{"sentence": número, "problem": "o que está mal e como se corrige, numa frase"}}]}}""", wait=wait, plan_b=False)["problems"]
     return [f"Frase {x['sentence']}: {x['problem']}" for x in found]
 
 
 def polish(sc, s, hook, topic=None):
     """Review and fix, up to twice; the version with the fewest problems wins. A failed review never blocks an episode."""
+    end = time.time() + 1800  # shared by all the calls: the run still has to make the video
     best = None
     try:
         for turn in range(3):
-            problems = review_script(sc, topic)
+            problems = review_script(sc, topic, end - time.time())
             print(f"review {turn + 1}:", problems or "ok")
             if best is None or len(problems) < best[0]:
                 best = len(problems), sc
             if not problems or turn == 2:
                 break
-            fixed = edit_script(sc, s, hook, topic, problems)
+            fixed = edit_script(sc, s, hook, topic, problems, end - time.time())
             if fixed is sc:
                 break
             sc = say_name(fixed, topic)
     except Exception as e:
         print("review skipped:", e)
-    return best[1] if best else sc
+        return sc  # a fix nobody could check again still beats the version with known problems
+    return best[1]
 
 
-def edit_script(sc, s, hook, topic=None, problems=()):
+def edit_script(sc, s, hook, topic=None, problems=(), wait=1800):
     """Second LLM pass: wrong facts, weak opening, Brazilian wording. Any problem keeps the first draft."""
     # shortcut: the editor checks facts from memory, not live search; add a grounded pass if a wrong fact ever ships.
     try:
@@ -225,7 +227,7 @@ def edit_script(sc, s, hook, topic=None, problems=()):
 Regras da série: {s['style']}
 Tema pedido: {topic or sc['topic']}
 Máximo {MAX_CHARS - 50} caracteres somando as frases.
-Guião: {json.dumps(sc, ensure_ascii=False)}""", wait=600 if problems else 1800, plan_b=False)  # lite models broke facts when editing
+Guião: {json.dumps(sc, ensure_ascii=False)}""", wait=wait, plan_b=False)  # lite models broke facts when editing
         n = len(sc["sentences"])
         assert all(isinstance(new.get(k), type(v)) and new[k] for k, v in sc.items() if v), "missing keys"
         assert all(len(new[k]) == n and all(isinstance(x, str) and x for x in new[k]) for k in ("sentences", "headlines")), "list lengths"
