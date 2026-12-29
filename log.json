@@ -302,11 +302,7 @@
    "commentCount": 0,
    "avg_view_pct": 35.41,
    "avg_view_s": 9,
-   "subs": 0,
-   "sources": {
-    "YT_OTHER_PAGE": 1,
-    "SHORTS": 18
-   }
+   "subs": 0
   },
   "ai_label": false,
   "upload_status": "processed"
@@ -401,7 +397,7 @@
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "avg_view_pct": 59.98,
+   "avg_view_pct": 60.01,
    "avg_view_s": 12,
    "subs": 3,
    "sources": {
@@ -410,7 +406,7 @@
     "YT_CHANNEL": 7,
     "YT_SEARCH": 30,
     "YT_OTHER_PAGE": 0,
-    "SHORTS": 1153
+    "SHORTS": 1166
    }
   },
   "ai_label": false,
@@ -438,14 +434,15 @@
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "avg_view_pct": 37.89,
+   "avg_view_pct": 37.9,
    "avg_view_s": 8,
    "subs": 0,
    "sources": {
     "NO_LINK_OTHER": 0,
     "YT_CHANNEL": 3,
-    "YT_SEARCH": 2,
-    "SHORTS": 138
+    "YT_SEARCH": 3,
+    "YT_OTHER_PAGE": 1,
+    "SHORTS": 172
    }
   },
   "ai_label": false,
@@ -468,12 +465,19 @@
   "url": "https://youtube.com/shorts/znkA-7Nh3X8",
   "drive_id": "1i99twUOI33pj2JgjDBliBZhAsMwIUtac",
   "stats": {
-   "viewCount": 29,
+   "viewCount": 26,
    "likeCount": 1,
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "sources": {}
+   "avg_view_pct": 74.67,
+   "avg_view_s": 19,
+   "subs": 0,
+   "sources": {
+    "NO_LINK_OTHER": 0,
+    "YT_CHANNEL": 2,
+    "SHORTS": 19
+   }
   },
   "ai_label": false,
   "upload_status": "processed"
@@ -495,7 +499,7 @@
   "url": "https://youtube.com/shorts/emXY2Xv634Q",
   "drive_id": "1dWYflbifl_z6zGQsKP3vAfYKc4rZpdpB",
   "stats": {
-   "viewCount": 97,
+   "viewCount": 107,
    "likeCount": 1,
    "dislikeCount": 0,
    "favoriteCount": 0,
@@ -547,6 +551,33 @@
   "youtube_id": "TqPgqq9Gpo4",
   "privacy": "public",
   "url": "https://youtube.com/shorts/TqPgqq9Gpo4",
-  "drive_id": "18cUGa-FUjHRSZk0wgPW4T3gFfeDiNCuJ"
+  "drive_id": "18cUGa-FUjHRSZk0wgPW4T3gFfeDiNCuJ",
+  "stats": {
+   "viewCount": 176,
+   "likeCount": 3,
+   "dislikeCount": 0,
+   "favoriteCount": 0,
+   "commentCount": 0,
+   "sources": {}
+  },
+  "ai_label": false,
+  "upload_status": "processed"
+ },
+ {
+  "date": "2026-12-29T04:16+00:00",
+  "publish_at": "2026-12-29T09:00+00:00",
+  "series": "e-se",
+  "ep": 22,
+  "language": "pt-PT",
+  "title": "Vénus: E se vivesses lá? 🪐🔥 #shorts",
+  "topic": "E se vivesses em Vénus?",
+  "hook": "Assarias a quatrocentos e sessenta graus em Vénus.",
+  "hook_experiment": "Começa com a consequência mais chocante, com um número, e só depois diz a causa. Sem 'E se' no início.",
+  "tts": "omnivoice",
+  "seconds": 22.5,
+  "youtube_id": "f18T1CoIOS8",
+  "privacy": "private",
+  "url": "https://youtube.com/shorts/f18T1CoIOS8",
+  "drive_id": "1mmdSIPN04TMw4mfBptaLcg2JGOOzNgvV"
  }
 ]
