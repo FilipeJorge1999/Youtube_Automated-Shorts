@@ -361,7 +361,6 @@
    "subs": 2,
    "sources": {
     "NO_LINK_OTHER": 0,
-    "YT_CHANNEL": 1,
     "YT_SEARCH": 19,
     "SHORTS": 575
    }
@@ -397,7 +396,6 @@
    "sources": {
     "NO_LINK_OTHER": 0,
     "SUBSCRIBER": 1,
-    "YT_CHANNEL": 7,
     "YT_SEARCH": 30,
     "YT_OTHER_PAGE": 0,
     "SHORTS": 1166
@@ -433,10 +431,10 @@
    "subs": 0,
    "sources": {
     "NO_LINK_OTHER": 0,
-    "YT_CHANNEL": 3,
-    "YT_SEARCH": 3,
+    "YT_CHANNEL": 1,
+    "YT_SEARCH": 4,
     "YT_OTHER_PAGE": 1,
-    "SHORTS": 172
+    "SHORTS": 171
    }
   },
   "ai_label": false,
@@ -547,7 +545,7 @@
   "url": "https://youtube.com/shorts/TqPgqq9Gpo4",
   "drive_id": "18cUGa-FUjHRSZk0wgPW4T3gFfeDiNCuJ",
   "stats": {
-   "viewCount": 178,
+   "viewCount": 182,
    "likeCount": 3,
    "dislikeCount": 0,
    "favoriteCount": 0,
