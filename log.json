@@ -462,13 +462,13 @@
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "avg_view_pct": 74.67,
-   "avg_view_s": 19,
+   "avg_view_pct": 62.56,
+   "avg_view_s": 16,
    "subs": 0,
    "sources": {
     "NO_LINK_OTHER": 0,
-    "YT_CHANNEL": 2,
-    "SHORTS": 19
+    "YT_CHANNEL": 5,
+    "SHORTS": 24
    }
   },
   "ai_label": false,
@@ -491,12 +491,20 @@
   "url": "https://youtube.com/shorts/emXY2Xv634Q",
   "drive_id": "1dWYflbifl_z6zGQsKP3vAfYKc4rZpdpB",
   "stats": {
-   "viewCount": 107,
+   "viewCount": 106,
    "likeCount": 1,
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "sources": {}
+   "avg_view_pct": 44.27,
+   "avg_view_s": 11,
+   "subs": 0,
+   "sources": {
+    "NO_LINK_OTHER": 0,
+    "YT_CHANNEL": 4,
+    "YT_SEARCH": 1,
+    "SHORTS": 92
+   }
   },
   "ai_label": false,
   "upload_status": "processed"
@@ -518,7 +526,7 @@
   "url": "https://youtube.com/shorts/DkhR4I5-RRY",
   "drive_id": "15JT7wTy2-ktc-VV7cVWIo-cRsi0B-pgx",
   "stats": {
-   "viewCount": 4,
+   "viewCount": 0,
    "likeCount": 0,
    "dislikeCount": 0,
    "favoriteCount": 0,
@@ -545,7 +553,7 @@
   "url": "https://youtube.com/shorts/TqPgqq9Gpo4",
   "drive_id": "18cUGa-FUjHRSZk0wgPW4T3gFfeDiNCuJ",
   "stats": {
-   "viewCount": 182,
+   "viewCount": 204,
    "likeCount": 3,
    "dislikeCount": 0,
    "favoriteCount": 0,
@@ -568,12 +576,12 @@
   "tts": "omnivoice",
   "seconds": 22.5,
   "youtube_id": "f18T1CoIOS8",
-  "privacy": "private",
+  "privacy": "public",
   "url": "https://youtube.com/shorts/f18T1CoIOS8",
   "drive_id": "1mmdSIPN04TMw4mfBptaLcg2JGOOzNgvV",
   "stats": {
-   "viewCount": 0,
-   "likeCount": 0,
+   "viewCount": 196,
+   "likeCount": 3,
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
@@ -581,5 +589,22 @@
   },
   "ai_label": false,
   "upload_status": "processed"
+ },
+ {
+  "date": "2026-12-30T01:13+00:00",
+  "publish_at": "2026-12-30T09:00+00:00",
+  "series": "golpe",
+  "ep": 2,
+  "language": "pt-PT",
+  "title": "Vendeu a Torre Eiffel 🗼 #shorts",
+  "topic": "O homem que vendeu a Torre Eiffel",
+  "hook": "Duas vezes tentou vender a Torre Eiffel como sucata.",
+  "hook_experiment": "Começa com um número impressionante do golpe.",
+  "tts": "omnivoice",
+  "seconds": 25.0,
+  "youtube_id": "e9u52fWiSKA",
+  "privacy": "private",
+  "url": "https://youtube.com/shorts/e9u52fWiSKA",
+  "drive_id": "1nU7JH2sw6egJKBUwkwUumPEQ0R11QKWR"
  }
 ]
