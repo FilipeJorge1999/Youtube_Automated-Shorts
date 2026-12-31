@@ -491,14 +491,14 @@
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "avg_view_pct": 44.27,
-   "avg_view_s": 11,
+   "avg_view_pct": 45.42,
+   "avg_view_s": 12,
    "subs": 0,
    "sources": {
     "NO_LINK_OTHER": 0,
-    "YT_CHANNEL": 4,
+    "YT_CHANNEL": 5,
     "YT_SEARCH": 1,
-    "SHORTS": 92
+    "SHORTS": 105
    }
   },
   "ai_label": false,
@@ -526,7 +526,12 @@
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "sources": {}
+   "avg_view_pct": 162.5,
+   "avg_view_s": 39,
+   "subs": 0,
+   "sources": {
+    "YT_CHANNEL": 4
+   }
   },
   "ai_label": false,
   "upload_status": "processed"
@@ -548,12 +553,20 @@
   "url": "https://youtube.com/shorts/TqPgqq9Gpo4",
   "drive_id": "18cUGa-FUjHRSZk0wgPW4T3gFfeDiNCuJ",
   "stats": {
-   "viewCount": 227,
+   "viewCount": 229,
    "likeCount": 3,
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "sources": {}
+   "avg_view_pct": 37.8,
+   "avg_view_s": 9,
+   "subs": 0,
+   "sources": {
+    "NO_LINK_OTHER": 0,
+    "YT_CHANNEL": 3,
+    "YT_SEARCH": 1,
+    "SHORTS": 178
+   }
   },
   "ai_label": false,
   "upload_status": "processed"
@@ -575,7 +588,7 @@
   "url": "https://youtube.com/shorts/f18T1CoIOS8",
   "drive_id": "1mmdSIPN04TMw4mfBptaLcg2JGOOzNgvV",
   "stats": {
-   "viewCount": 212,
+   "viewCount": 218,
    "likeCount": 3,
    "dislikeCount": 0,
    "favoriteCount": 0,
@@ -598,12 +611,12 @@
   "tts": "omnivoice",
   "seconds": 25.0,
   "youtube_id": "e9u52fWiSKA",
-  "privacy": "private",
+  "privacy": "public",
   "url": "https://youtube.com/shorts/e9u52fWiSKA",
   "drive_id": "1nU7JH2sw6egJKBUwkwUumPEQ0R11QKWR",
   "stats": {
-   "viewCount": 0,
-   "likeCount": 0,
+   "viewCount": 45,
+   "likeCount": 5,
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
@@ -611,5 +624,22 @@
   },
   "ai_label": false,
   "upload_status": "processed"
+ },
+ {
+  "date": "2026-12-31T01:20+00:00",
+  "publish_at": "2026-12-31T09:00+00:00",
+  "series": "e-se",
+  "ep": 23,
+  "language": "pt-PT",
+  "title": "E se a Terra Fosse Duas Vezes Maior? 🌍⚖️ #shorts",
+  "topic": "E se a Terra fosse duas vezes maior?",
+  "hook": "Acordas e mal te consegues mexer na cama.",
+  "hook_experiment": "Põe o espectador dentro da cena, a tratá-lo por 'tu', no momento em que acontece (ex.: 'Acordas e o Sol não nasceu.').",
+  "tts": "omnivoice",
+  "seconds": 20.6,
+  "youtube_id": "DgGN9jSHXac",
+  "privacy": "private",
+  "url": "https://youtube.com/shorts/DgGN9jSHXac",
+  "drive_id": "1MkDN8fKlrATVB5ny2ajAARTWXccJP8cI"
  }
 ]
