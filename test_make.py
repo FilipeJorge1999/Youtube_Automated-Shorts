@@ -75,7 +75,7 @@ sc = {"topic": "t", "sentences": ["s0", "s1"], "headlines": ["h0", "h1"], "broll
 replies = iter([{"scores": {"1": 9, "2": 3, "3": 5, "4": 2}, "queries": {"0": "", "1": "better"}}, {"scores": {"1": 8}, "queries": {}}])
 make.gemini = lambda *a: {"text": json.dumps(next(replies))}
 assert {i: v[1] for i, v in make.pick_media(sc, [0, 1]).items()} == {0: "x", 1: "w"}  # weak scene searches again
-assert make.pick_media(sc | {"own_clips": {0: "a.mp4", 1: "b.mp4"}}, [0, 1])[0] == ("video", "a.mp4", "IA (Google Veo)")
+assert make.pick_media(sc | {"own_clips": {0: "a.mp4", 1: "b.mp4"}}, [0, 1])[0] == ("video", "a.mp4", "IA (Google Veo, Wan 2.2)")
 make.frame_jpg = lambda p: R.content
 replies = iter([{"scores": {"1": 2, "2": 9, "3": 3, "4": 8, "5": 8}, "queries": {}}])
 ai = make.pick_media(sc | {"ai_media": ["bad.mp4", "good.mp4"]}, [0, 1])

@@ -706,7 +706,7 @@ def pick_media(sc, scenes):
                 scores[i] = sco  # one scale per scene: never mix with Gemini's marks
         except Exception as e:  # keep the tag-based order
             print("visual check skipped:", e)
-    out, used = {i: ("video", p, "IA (Google Veo)") for i, p in own.items()}, set()
+    out, used = {i: ("video", p, "IA (Google Veo, Wan 2.2)") for i, p in own.items()}, set()
     for i in sorted(scenes, key=lambda i: -max(scores[i].values(), default=0)):  # the surest scenes choose first
         for c in sorted(pools[i], key=lambda c: -scores[i].get(c["id"], 0)):
             if c["id"] in used:
@@ -1104,7 +1104,8 @@ def main():
         return
     print("script:", json.dumps({k: sc.get(k) for k in ("title", "sentences", "headlines", "broll")}, ensure_ascii=False))
     sc["photo"] = face_photo(topic)
-    job = ai_clips_start(sc, s.get("ai_style", "cinematic"))  # the GPU job runs on Kaggle while the voice is made here
+    ready = len(sc.get("own_clips") or {}) + bool(sc["photo"]) >= len(sc["sentences"])  # every scene already has its picture
+    job = None if ready else ai_clips_start(sc, s.get("ai_style", "cinematic"))  # the GPU job runs on Kaggle while the voice is made here
     voice, spans, engine = build_voice(s, sc["sentences"])
     until = started + 290 * 60  # leaves an hour of the run's 355 min for matching, rendering and upload
     sc["ai_media"] = ai_clips_wait(job, until)
