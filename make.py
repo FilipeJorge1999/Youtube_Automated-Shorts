@@ -605,6 +605,16 @@ def candidates(query):
     return list(out.values())[:12]
 
 
+def flow_episode(topic):
+    """An episode prepared by hand in flow/: script.json plus clips made in Google Flow, named by scene (1.mp4 = first)."""
+    try:
+        sc = json.loads((ROOT / "flow" / "script.json").read_text())
+    except OSError:
+        return None
+    clips = {i: p for i in range(len(sc["sentences"])) if (p := ROOT / "flow" / f"{i + 1}.mp4").is_file()}
+    return sc | {"own_clips": clips} if clips and sc.pop("for_topic") == topic else None
+
+
 def frame_jpg(path):
     """A frame from 2 s into a local clip, as JPEG bytes."""
     return subprocess.run(["ffmpeg", "-v", "error", "-ss", "2", "-i", str(path), "-frames:v", "1", "-f", "mjpeg", "-"],
@@ -669,6 +679,8 @@ Responde só JSON: {{"scores": {{"1": nota, ...}}, "queries": {{"número da cena
 
 def pick_media(sc, scenes):
     """Best matching stock media per scene: {scene: (kind, path, source)}. A missing scene gets the drawn background."""
+    own = sc.get("own_clips") or {}  # chosen by a person: no judging
+    scenes = [i for i in scenes if i not in own]
     pools = {i: candidates(sc["broll"][i]) for i in scenes}
     for i, p in enumerate(sc.get("ai_media") or []):  # our AI clip goes first: it wins ties, but not if it came out wrong
         if p and i in pools:
@@ -694,7 +706,7 @@ def pick_media(sc, scenes):
                 scores[i] = sco  # one scale per scene: never mix with Gemini's marks
         except Exception as e:  # keep the tag-based order
             print("visual check skipped:", e)
-    out, used = {}, set()
+    out, used = {i: ("video", p, "IA (Google Veo)") for i, p in own.items()}, set()
     for i in sorted(scenes, key=lambda i: -max(scores[i].values(), default=0)):  # the surest scenes choose first
         for c in sorted(pools[i], key=lambda c: -scores[i].get(c["id"], 0)):
             if c["id"] in used:
@@ -930,7 +942,7 @@ def youtube_upload(tok, s, sc, ep, path, publish_at=None):
                     "defaultLanguage": s["language"], "defaultAudioLanguage": s["language"]},
         "status": {**({"privacyStatus": "private", "publishAt": publish_at.strftime("%Y-%m-%dT%H:%M:%SZ")} if publish_at
                       else {"privacyStatus": "public"}), "selfDeclaredMadeForKids": False,
-                   "containsSyntheticMedia": s.get("ai_disclosure", False) or "IA (Wan 2.2)" in sc.get("credits", [])}}, path)
+                   "containsSyntheticMedia": s.get("ai_disclosure", False) or any(c.startswith("IA") for c in sc.get("credits", []))}}, path)
     # Unaudited API projects get forced to private by YouTube; record what we actually got.
     return v["id"], v["status"]["privacyStatus"]
 
@@ -1081,7 +1093,7 @@ def main():
     # at night there is time to wait (the free quota resets around 08:00 Lisbon); plan B only when no later run can make the slot
     wait, last = script_patience(now, slot)
     try:
-        sc = write_script(s, topic, ep, [e["title"] for e in log if e["series"] == s["id"]], plan["hook_experiment"], wait, last)
+        sc = flow_episode(topic) or write_script(s, topic, ep, [e["title"] for e in log if e["series"] == s["id"]], plan["hook_experiment"], wait, last)
     except RuntimeError as e:
         if last:
             raise

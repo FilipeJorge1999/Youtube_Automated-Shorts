@@ -75,6 +75,7 @@ sc = {"topic": "t", "sentences": ["s0", "s1"], "headlines": ["h0", "h1"], "broll
 replies = iter([{"scores": {"1": 9, "2": 3, "3": 5, "4": 2}, "queries": {"0": "", "1": "better"}}, {"scores": {"1": 8}, "queries": {}}])
 make.gemini = lambda *a: {"text": json.dumps(next(replies))}
 assert {i: v[1] for i, v in make.pick_media(sc, [0, 1]).items()} == {0: "x", 1: "w"}  # weak scene searches again
+assert make.pick_media(sc | {"own_clips": {0: "a.mp4", 1: "b.mp4"}}, [0, 1])[0] == ("video", "a.mp4", "IA (Google Veo)")
 make.frame_jpg = lambda p: R.content
 replies = iter([{"scores": {"1": 2, "2": 9, "3": 3, "4": 8, "5": 8}, "queries": {}}])
 ai = make.pick_media(sc | {"ai_media": ["bad.mp4", "good.mp4"]}, [0, 1])
@@ -112,3 +113,12 @@ assert make.unspeakable(["A 31 km/h, encolhe."]) and not make.unspeakable(["A tr
 print("ok")
 for t in json.load(open("plan.json"))["queue"].get("golpe", []):
     assert not make.hidden_name(t) or make.face_photo(t), t  # every named case has its portrait
+import tempfile, pathlib
+root, make.ROOT = make.ROOT, pathlib.Path(tempfile.mkdtemp())
+assert make.flow_episode("t") is None
+(make.ROOT / "flow").mkdir()
+(make.ROOT / "flow/script.json").write_text(json.dumps({"for_topic": "t", "sentences": ["a", "b"]}))
+assert make.flow_episode("t") is None  # no clips yet: the normal script is written
+(make.ROOT / "flow/2.mp4").write_bytes(b"x")
+assert list(make.flow_episode("t")["own_clips"]) == [1] and make.flow_episode("other") is None
+make.ROOT = root
