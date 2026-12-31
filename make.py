@@ -749,7 +749,7 @@ def reveal(img, w, h):
     bg = cover(img, w, h).filter(ImageFilter.GaussianBlur(40)).point(lambda v: v * 0.45)
     img = ImageOps.contain(img.convert("RGB"), (860, 760))
     img = ImageOps.expand(img, 14, (245, 240, 228))
-    bg.paste(img, ((w - img.width) // 2, h // 2 - 20 - img.height // 2))
+    bg.paste(img, ((w - img.width) // 2, h // 2 + 20 - img.height // 2))
     return bg
 
 
@@ -826,6 +826,9 @@ def render(s, sc, ep, voice, spans, path):
     heads = []
     for i, h in enumerate(sc["headlines"]):
         heads.append(text_img(h.upper(), 104 if i else 120, color if (i == 0 or any(c.isdigit() for c in h)) else (255, 255, 255)))
+    head_y = list(sc.get("head_y") or [620] * len(spans))  # flow/script.json can move a headline off a face
+    if sc.get("photo"):
+        head_y[-1] = 350
     caps = [c for (a, b), x in zip(spans, sc["sentences"]) for c in caption_chunks(x, a, b)]
     cap_cache = {}
     pill = Image.new("RGBA", (W, 200))
@@ -871,7 +874,7 @@ def render(s, sc, ep, voice, spans, path):
         sc_ = 0.85 + 0.15 * (1 + 2.7 * (pop - 1) ** 3 + 1.7 * (pop - 1) ** 2)  # back-out ease
         hd2 = hd.resize((max(1, int(hd.width * sc_)), max(1, int(hd.height * sc_))))
         hd2.putalpha(hd2.getchannel("A").point(lambda v: v * pop))
-        frame.alpha_composite(hd2, ((W - hd2.width) // 2, (400 if sc.get("photo") and i == len(spans) - 1 else 620) - hd2.height // 2))
+        frame.alpha_composite(hd2, ((W - hd2.width) // 2, head_y[i] - hd2.height // 2))
         cap = next((c for c in caps if c[0] <= t < c[1]), None)
         if cap:
             if cap[2] not in cap_cache:
