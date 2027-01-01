@@ -131,3 +131,6 @@ assert make.translate(series, pt, "x. Nome a dizer: Jan Kees. y")["sentences"] =
 day = D.datetime(2027, 1, 2, 9, tzinfo=U)
 assert make.english_slot(day, D.datetime(2027, 1, 1, 23, tzinfo=U)) == D.datetime(2027, 1, 2, 18, tzinfo=U)
 assert make.english_slot(day, D.datetime(2027, 1, 2, 18, tzinfo=U)) is None  # too late: publish now
+judged, make.judge = make.judge, None  # every scene has its own clip: nobody is asked
+assert set(make.pick_media({"own_clips": {0: "a.mp4"}, "broll": ["x"], "sentences": ["s"]}, range(1))) == {0}
+make.judge = judged

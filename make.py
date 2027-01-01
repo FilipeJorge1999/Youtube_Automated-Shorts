@@ -380,6 +380,9 @@ def clarity(text, heard):
 
 @functools.cache
 def kokoro_model():
+    import torch
+    if not hasattr(torch.jit, "script"):  # dropped by new torch, but a Kokoro dependency still decorates with it; it only adds speed
+        torch.jit.script = lambda f: f
     from kokoro import KPipeline
     return KPipeline(lang_code="a", repo_id="hexgrad/Kokoro-82M")
 
@@ -700,7 +703,7 @@ def pick_media(sc, scenes):
     scores = {i: {} for i in scenes}
     try:
         weak = {i: pools[i] for i in scenes}
-        for rnd in range(2):  # scenes without a good match get one more search, with the query Gemini suggests
+        for rnd in range(2 if weak else 0):  # scenes without a good match get one more search, with the query Gemini suggests
             for i, (sco, q) in judge(sc, weak).items():
                 scores[i].update(sco)
                 if rnd == 0 and max(sco.values(), default=0) < 7 and q:
@@ -814,7 +817,7 @@ def render(s, sc, ep, voice, spans, path):
     color = hexrgb(s["color"])
     bgs = [background(s, ep * 10 + i) for i in range(len(spans))]
     clips, sources, stock = [None] * len(spans), set(), [False] * len(spans)
-    found = sc["found"] = sc.get("found") or pick_media(sc, range(len(spans)))  # the English version reuses the same pictures
+    found = sc["found"] = sc.get("found") or pick_media(sc, range(len(spans) - bool(sc.get("photo"))))  # the last scene is the photo; the English version reuses the same pictures
     for i in range(len(spans)):
         if i in found:
             kind, media, src = found[i]
