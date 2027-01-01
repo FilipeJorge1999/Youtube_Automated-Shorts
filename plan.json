@@ -68,7 +68,6 @@
   ],
   "queue": {
     "e-se": [
-      "E se a Terra perdesse a atmosfera durante 5 segundos?",
       "E se a Terra rodasse duas vezes mais depressa?",
       "E se o Sol explodisse como uma supernova?",
       "E se o campo magnético da Terra desaparecesse?",
@@ -83,7 +82,7 @@
       "O roubo de diamantes estragado por uma sandes. Factos: Antuérpia, Bélgica, fim de semana de 15 e 16 de fevereiro de 2003. Um cofre com 10 camadas de segurança. Um grupo italiano levou mais de 100 milhões de dólares em diamantes, ouro e joias. Deitaram o lixo do assalto junto a uma autoestrada. O dono do terreno chamou a polícia. No lixo havia uma sandes meio comida, com ADN que ajudou a identificar o líder. Foi condenado a 10 anos. A maior parte dos diamantes nunca apareceu. Não digas nomes."
     ]
   },
-  "hook_experiment": "Põe o espectador dentro da cena, a tratá-lo por 'tu', no momento em que acontece (ex.: 'Acordas e o Sol não nasceu.').",
+  "hook_experiment": "Começa com a pergunta 'E se...?'.",
   "roi": [],
   "drive_folder": "1SAFwyaWQGJOaYQc3oacXKzZHNEXyTD8O",
   "hooks": [

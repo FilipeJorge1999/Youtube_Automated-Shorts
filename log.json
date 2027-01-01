@@ -551,14 +551,14 @@
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "avg_view_pct": 37.8,
-   "avg_view_s": 9,
+   "avg_view_pct": 35.93,
+   "avg_view_s": 8,
    "subs": 0,
    "sources": {
     "NO_LINK_OTHER": 0,
     "YT_CHANNEL": 3,
-    "YT_SEARCH": 1,
-    "SHORTS": 178
+    "YT_SEARCH": 2,
+    "SHORTS": 228
    }
   },
   "ai_label": false,
@@ -586,7 +586,16 @@
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "sources": {}
+   "avg_view_pct": 57.49999999999999,
+   "avg_view_s": 13,
+   "subs": 0,
+   "sources": {
+    "NO_LINK_OTHER": 0,
+    "YT_CHANNEL": 2,
+    "YT_SEARCH": 2,
+    "YT_OTHER_PAGE": 1,
+    "SHORTS": 206
+   }
   },
   "ai_label": false,
   "upload_status": "processed"
@@ -608,7 +617,7 @@
   "url": "https://youtube.com/shorts/e9u52fWiSKA",
   "drive_id": "1nU7JH2sw6egJKBUwkwUumPEQ0R11QKWR",
   "stats": {
-   "viewCount": 91,
+   "viewCount": 94,
    "likeCount": 5,
    "dislikeCount": 0,
    "favoriteCount": 0,
@@ -631,12 +640,12 @@
   "tts": "omnivoice",
   "seconds": 20.6,
   "youtube_id": "DgGN9jSHXac",
-  "privacy": "private",
+  "privacy": "public",
   "url": "https://youtube.com/shorts/DgGN9jSHXac",
   "drive_id": "1MkDN8fKlrATVB5ny2ajAARTWXccJP8cI",
   "stats": {
-   "viewCount": 0,
-   "likeCount": 0,
+   "viewCount": 96,
+   "likeCount": 5,
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
@@ -644,5 +653,22 @@
   },
   "ai_label": false,
   "upload_status": "processed"
+ },
+ {
+  "date": "2027-01-01T01:48+00:00",
+  "publish_at": "2027-01-01T09:00+00:00",
+  "series": "e-se",
+  "ep": 24,
+  "language": "pt-PT",
+  "title": "E se a Terra ficasse sem ar durante 5 segundos? 🌍💨 #shorts",
+  "topic": "A Terra sem atmosfera durante cinco segundos",
+  "hook": "E se a Terra perdesse o ar durante cinco segundos?",
+  "hook_experiment": "Começa com a pergunta 'E se...?'.",
+  "tts": "omnivoice",
+  "seconds": 24.4,
+  "youtube_id": "tyJjbyh5yCs",
+  "privacy": "private",
+  "url": "https://youtube.com/shorts/tyJjbyh5yCs",
+  "drive_id": "1qJYX-w5QD0x68MIy5Bbe_hzlb4TGnjxZ"
  }
 ]
