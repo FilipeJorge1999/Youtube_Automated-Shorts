@@ -482,7 +482,6 @@
    "subs": 0,
    "sources": {
     "NO_LINK_OTHER": 0,
-    "YT_CHANNEL": 1,
     "YT_SEARCH": 1,
     "SHORTS": 105
    }
@@ -515,9 +514,7 @@
    "avg_view_pct": 162.5,
    "avg_view_s": 39,
    "subs": 0,
-   "sources": {
-    "YT_CHANNEL": 4
-   }
+   "sources": {}
   },
   "ai_label": false,
   "upload_status": "processed"
@@ -549,9 +546,8 @@
    "subs": 0,
    "sources": {
     "NO_LINK_OTHER": 0,
-    "YT_CHANNEL": 3,
     "YT_SEARCH": 2,
-    "SHORTS": 228
+    "SHORTS": 227
    }
   },
   "ai_label": false,
@@ -610,7 +606,7 @@
   "url": "https://youtube.com/shorts/e9u52fWiSKA",
   "drive_id": "1nU7JH2sw6egJKBUwkwUumPEQ0R11QKWR",
   "stats": {
-   "viewCount": 95,
+   "viewCount": 101,
    "likeCount": 5,
    "dislikeCount": 0,
    "favoriteCount": 0,
@@ -637,8 +633,8 @@
   "url": "https://youtube.com/shorts/DgGN9jSHXac",
   "drive_id": "1MkDN8fKlrATVB5ny2ajAARTWXccJP8cI",
   "stats": {
-   "viewCount": 98,
-   "likeCount": 5,
+   "viewCount": 100,
+   "likeCount": 6,
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
@@ -673,5 +669,22 @@
   },
   "ai_label": false,
   "upload_status": "processed"
+ },
+ {
+  "date": "2027-01-01T08:46+00:00",
+  "publish_at": "2027-01-02T09:00+00:00",
+  "series": "golpe",
+  "ep": 3,
+  "language": "pt-PT",
+  "title": "A Mona Lisa estava numa mala 🖼️ #shorts",
+  "topic": "O roubo que tornou a Mona Lisa famosa",
+  "hook": "Um homem guardou a Mona Lisa numa mala, no quarto.",
+  "hook_experiment": "Começa pela parte mais inacreditável do golpe, dita como um facto simples.",
+  "tts": "omnivoice",
+  "seconds": 26.5,
+  "youtube_id": "Fh7bITms9so",
+  "privacy": "private",
+  "url": "https://youtube.com/shorts/Fh7bITms9so",
+  "drive_id": "1Em0W__qgTWn9cITLsTTNe7CvEDJqxS_3"
  }
 ]

@@ -74,7 +74,6 @@
       "E se a velocidade do som fosse igual à da luz?"
     ],
     "golpe": [
-      "O roubo que tornou a Mona Lisa famosa. Nome a dizer: Vincenzo Peruggia. Factos: Vincenzo Peruggia, 21 de agosto de 1911. Tinha trabalhado no Louvre e ajudado a fazer as caixas de proteção dos quadros. Guardou a Mona Lisa numa mala com fundo falso, no seu quarto em Paris. A polícia interrogou-o e não encontrou nada. Passados mais de dois anos, escreveu a um negociante de arte de Florença assinando 'Leonardo'. O negociante desconfiou e chamou o diretor de um museu. Foi preso em Florença em dezembro de 1913.",
       "O túnel até ao cofre do Banco Central. Factos: Fortaleza, Brasil, agosto de 2005. Um grupo alugou uma casa perto do banco e abriu uma falsa empresa de relva artificial, para ninguém estranhar a terra que saía. Escavou um túnel de cerca de 80 metros, com luz e ar condicionado. Num fim de semana levou cerca de 3,5 toneladas de notas, mais de 160 milhões de reais. O roubo só foi descoberto na segunda-feira, quando o banco abriu. A maior parte do dinheiro nunca foi recuperada. Não digas nomes.",
       "O homem que inventou um país. Nome a dizer: Gregor MacGregor. Factos: Gregor MacGregor, Londres, 1822. Dizia ser o príncipe de Poyais, um país que não existia, na América Central. Vendeu terras e obrigações de um empréstimo de 200 mil libras. Cerca de 250 pessoas embarcaram para lá. Encontraram só selva. Mais de metade morreu. Tentou o mesmo esquema em França. Morreu em Caracas, em 1845, sem nunca ter sido condenado.",
       "O sapateiro que prendeu um presidente da câmara. Nome a dizer: Wilhelm Voigt. Factos: Wilhelm Voigt, sapateiro, Alemanha, 16 de outubro de 1906. Comprou um uniforme de capitão em segunda mão. Deu ordens a soldados verdadeiros na rua e eles seguiram-no. Foi à câmara de Köpenick, perto de Berlim, prendeu o presidente e o tesoureiro e levou cerca de 4000 marcos. Foi apanhado dez dias depois. O caso fez rir a Alemanha, tornou-se um herói popular e o imperador Guilherme II perdoou-o.",
@@ -82,7 +81,7 @@
       "O roubo de diamantes estragado por uma sandes. Factos: Antuérpia, Bélgica, fim de semana de 15 e 16 de fevereiro de 2003. Um cofre com 10 camadas de segurança. Um grupo italiano levou mais de 100 milhões de dólares em diamantes, ouro e joias. Deitaram o lixo do assalto junto a uma autoestrada. O dono do terreno chamou a polícia. No lixo havia uma sandes meio comida, com ADN que ajudou a identificar o líder. Foi condenado a 10 anos. A maior parte dos diamantes nunca apareceu. Não digas nomes."
     ]
   },
-  "hook_experiment": "Começa com a pergunta 'E se...?'.",
+  "hook_experiment": "Começa pela parte mais inacreditável do golpe, dita como um facto simples.",
   "roi": [],
   "drive_folder": "1SAFwyaWQGJOaYQc3oacXKzZHNEXyTD8O",
   "hooks": [
