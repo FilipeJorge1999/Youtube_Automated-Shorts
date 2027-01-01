@@ -122,3 +122,12 @@ assert make.flow_episode("t") is None  # no clips yet: the normal script is writ
 (make.ROOT / "flow/2.mp4").write_bytes(b"x")
 assert list(make.flow_episode("t")["own_clips"]) == [1] and make.flow_episode("other") is None
 make.ROOT = root
+series = {"en": {"title_rule": "r"}}
+pt = {"topic": "t", "title": "T", "description": "d", "tags": ["a"], "sentences": ["um", "dois"], "headlines": ["1", "2"]}
+good = {**pt, "sentences": ["one", "He was Jan Kees."], "headlines": ["A", "Jan Kees"]}
+answers = iter([{**good, "sentences": ["one"]}, {**good, "title": "Jan Kees did it"}, good])
+make.llm_json = lambda *a, **k: next(answers)
+assert make.translate(series, pt, "x. Nome a dizer: Jan Kees. y")["sentences"] == good["sentences"]  # short list and spoiled name rejected
+day = D.datetime(2027, 1, 2, 9, tzinfo=U)
+assert make.english_slot(day, D.datetime(2027, 1, 1, 23, tzinfo=U)) == D.datetime(2027, 1, 2, 18, tzinfo=U)
+assert make.english_slot(day, D.datetime(2027, 1, 2, 18, tzinfo=U)) is None  # too late: publish now

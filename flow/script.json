@@ -54,5 +54,35 @@
   1230,
   1230,
   350
- ]
+ ],
+ "en": {
+  "topic": "The theft that made the Mona Lisa famous",
+  "title": "The Mona Lisa was in his suitcase 🖼️ #shorts",
+  "description": "He stole the Mona Lisa and kept it in a suitcase in his room. Police questioned him and found nothing.",
+  "tags": [
+   "mona lisa",
+   "louvre",
+   "heist",
+   "history",
+   "art theft"
+  ],
+  "sentences": [
+   "A man kept the Mona Lisa in a suitcase, in his bedroom.",
+   "He had stolen it from the Louvre, in Paris, in nineteen eleven.",
+   "He had already helped build the cases that protected the paintings.",
+   "The police questioned him, but found nothing.",
+   "More than two years later, he wrote to an art dealer in Florence, and signed it Leonardo.",
+   "The dealer got suspicious, called a museum director, and the man was arrested.",
+   "The thief's name was Vincenzo Peruggia."
+  ],
+  "headlines": [
+   "Mona Lisa in a suitcase",
+   "Stolen from the Louvre",
+   "He knew the museum",
+   "Police found nothing",
+   "Signed: Leonardo",
+   "Caught in Florence",
+   "Vincenzo Peruggia"
+  ]
+ }
 }

@@ -378,14 +378,26 @@ def clarity(text, heard):
     return difflib.SequenceMatcher(None, norm(text), norm(heard), autojunk=False).ratio()
 
 
-TTS = {"omnivoice": omnivoice_tts, "gemini": gemini_tts, "piper": piper_tts}
+@functools.cache
+def kokoro_model():
+    from kokoro import KPipeline
+    return KPipeline(lang_code="a", repo_id="hexgrad/Kokoro-82M")
+
+
+def kokoro_tts(s, text):
+    """English voice, Apache 2.0: free for a monetised channel too."""
+    a = np.concatenate([np.asarray(x.audio) for x in kokoro_model()(text, voice=s["kokoro_voice"], speed=s.get("kokoro_speed", 1))])
+    return trim((np.clip(a, -1, 1) * 32767).astype(np.int16))
+
+
+TTS = {"omnivoice": omnivoice_tts, "gemini": gemini_tts, "piper": piper_tts, "kokoro": kokoro_tts}
 
 
 # ---------- audio ----------
 def build_voice(s, sentences):
     """Returns voice track, [(start,end)] seconds per sentence, tts engine used."""
     first = s.get("tts", "gemini")
-    for engine in [first] + [e for e in TTS if e != first]:
+    for engine in [first] + [e for e in s.get("tts_fallback", ("omnivoice", "gemini", "piper")) if e != first]:
         try:  # one voice per video: if an engine fails anywhere, re-voice everything with the next one
             clips = [TTS[engine](s, x) for x in sentences]
             break
@@ -802,7 +814,7 @@ def render(s, sc, ep, voice, spans, path):
     color = hexrgb(s["color"])
     bgs = [background(s, ep * 10 + i) for i in range(len(spans))]
     clips, sources, stock = [None] * len(spans), set(), [False] * len(spans)
-    found = pick_media(sc, range(len(spans)))
+    found = sc["found"] = sc.get("found") or pick_media(sc, range(len(spans)))  # the English version reuses the same pictures
     for i in range(len(spans)):
         if i in found:
             kind, media, src = found[i]
@@ -939,13 +951,13 @@ def youtube_upload(tok, s, sc, ep, path, publish_at=None):
     tags = (s["hashtags"] + ["#" + t.replace(" ", "") for t in sc["tags"][:2]])[:5]
     desc = f"{sc['description']}\n\n{s['description_footer'].replace('{next}', str(ep + 1))}\n\n{' '.join(tags)}"
     if sc.get("credits"):
-        desc += "\nImagens: " + ", ".join(sc["credits"])
+        desc += ("\nImages: " if s["language"].startswith("en") else "\nImagens: ") + ", ".join(sc["credits"])
     v = resumable("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status", tok, {
         "snippet": {"title": sc["title"], "description": desc, "tags": sc["tags"], "categoryId": "27",
                     "defaultLanguage": s["language"], "defaultAudioLanguage": s["language"]},
         "status": {**({"privacyStatus": "private", "publishAt": publish_at.strftime("%Y-%m-%dT%H:%M:%SZ")} if publish_at
                       else {"privacyStatus": "public"}), "selfDeclaredMadeForKids": False,
-                   "containsSyntheticMedia": s.get("ai_disclosure", False) or any(c.startswith("IA") for c in sc.get("credits", []))}}, path)
+                   "containsSyntheticMedia": s.get("ai_disclosure", False) or any(c.startswith(("IA", "AI")) for c in sc.get("credits", []))}}, path)
     # Unaudited API projects get forced to private by YouTube; record what we actually got.
     return v["id"], v["status"]["privacyStatus"]
 
@@ -1007,6 +1019,66 @@ def refresh_stats(tok, log):
                 print("ep", e["ep"], e.get("ai_label"), e["stats"].get("viewCount"), e["stats"]["sources"], r.get("error", ""))
     except Exception as e:
         print("analytics skipped:", e)
+
+
+def translate(s, sc, topic):
+    """The same episode in English: same story, same scenes, one line for one line."""
+    if sc.get("en"):
+        return sc["en"]
+    name, n = hidden_name(topic), len(sc["sentences"])
+    prompt = f"""Rewrite this European Portuguese YouTube Short in natural spoken American English for a native audience. Same story, same facts, same order: sentence by sentence, because every sentence has its own picture. Add no facts, names or numbers.
+Sentences: short, easy to follow when heard once, numbers and units in words, at most {MAX_CHARS} characters in total. Sentence 1 must hook in 2 seconds.
+Headlines: 2-4 words each, one per sentence. Title: {s['en']['title_rule']}
+{f'The name {name} is the surprise: it must be in the last sentence and be the last headline, and appear NOWHERE before, nor in the title or description.' if name else ''}
+Script: {json.dumps({k: sc[k] for k in ('topic', 'title', 'description', 'tags', 'sentences', 'headlines')}, ensure_ascii=False)}
+Answer only JSON with the same keys and the same number of sentences and headlines ({n}), all in English."""
+    for _ in range(3):
+        en = llm_json(prompt, 1200)
+        try:
+            assert all(isinstance(en[k], str) and en[k] for k in ("topic", "title", "description")) and isinstance(en["tags"], list), "missing keys"
+            assert all(len(en[k]) == n and all(isinstance(x, str) and x for x in en[k]) for k in ("sentences", "headlines")), "list lengths"
+            assert sum(map(len, en["sentences"])) <= MAX_CHARS + 60 and not unspeakable(en["sentences"]), "too long or digits in the spoken text"
+            assert not name or (name in en["sentences"][-1] and not name_leaks(en, topic)), "the name is not (only) at the end"
+            return {k: en[k] for k in ("topic", "title", "description", "tags", "sentences", "headlines")} | {"title": en["title"][:100]}
+        except (AssertionError, KeyError, TypeError) as e:
+            print("English script rejected:", e)
+            prompt += f"\nYour last answer was rejected: {e}."
+    raise RuntimeError("no usable English script")
+
+
+def channel_id(tok):
+    r = requests.get("https://www.googleapis.com/youtube/v3/channels", params={"part": "id", "mine": "true"},
+                     headers={"Authorization": f"Bearer {tok}"}, timeout=60)
+    return ok(r).json()["items"][0]["id"]
+
+
+def english_slot(day, now):
+    """Same day as the Portuguese video, at 18:00 Lisbon (early afternoon in the US). None = publish now."""
+    t = day.astimezone(zoneinfo.ZoneInfo("Europe/Lisbon")).replace(hour=18, minute=0, second=0, microsecond=0)
+    return t.astimezone(datetime.UTC) if t > now + datetime.timedelta(minutes=5) else None
+
+
+def english_version(s, sc, topic, log, day):
+    """Voices, renders and uploads the episode to the English channel. Returns its log entry (None on a test run)."""
+    x = {**sc, **translate(s, sc, topic)}
+    print("English script:", json.dumps({k: x[k] for k in ("title", "sentences", "headlines")}, ensure_ascii=False))
+    s = {**s, **s["en"]}
+    ep = 1 + sum(e["series"] == s["id"] and bool(e.get("en")) for e in log)
+    voice, spans, engine = build_voice(s, x["sentences"])
+    path = OUT / f"{s['id']}-en-ep{ep}.mp4"
+    render(s, x, ep, voice, spans, path)
+    x["credits"] = [c.replace("IA (", "AI (").replace("Foto:", "Photo:") for c in x["credits"]]
+    print("rendered", path, f"{len(voice) / SR:.1f}s")
+    tok = google_token("GOOGLE_REFRESH_TOKEN_EN")
+    if not tok or os.environ.get("DRY_RUN") == "true":
+        return None
+    if channel_id(tok) == channel_id(google_token()):  # the wrong channel was picked on Google's consent page
+        raise RuntimeError("GOOGLE_REFRESH_TOKEN_EN belongs to the Portuguese channel: authorise it again and pick the English one")
+    now = datetime.datetime.now(datetime.UTC)
+    slot = english_slot(day, now)
+    vid, privacy = youtube_upload(tok, s, x, ep, path, slot)
+    return {"ep": ep, "title": x["title"], "tts": engine, "seconds": round(len(voice) / SR, 1), "publish_at": (slot or now).isoformat(timespec="minutes"),
+            "youtube_id": vid, "privacy": privacy, "url": f"https://youtube.com/shorts/{vid}"}
 
 
 def pick_series(plan, log):
@@ -1071,8 +1143,26 @@ def main():
     tok = google_token()
     if tok:  # also on skip days, so the weekly review sees fresh numbers
         refresh_stats(tok, log)
+        try:  # the English channel never holds up the Portuguese one
+            if en_tok := google_token("GOOGLE_REFRESH_TOKEN_EN"):
+                refresh_stats(en_tok, [e["en"] for e in log if e.get("en")])
+        except Exception as e:
+            print("English stats skipped:", e)
         log_path.write_text(json.dumps(log, ensure_ascii=False, indent=1))
     if os.environ.get("STATS_ONLY") == "true":
+        return
+    if os.environ.get("ENGLISH_ONLY") == "true":  # the episode in flow/ went out in Portuguese only
+        topic = json.loads((ROOT / "flow" / "script.json").read_text())["for_topic"]
+        sc = flow_episode(topic) | {"photo": face_photo(topic)}
+        entry = next(e for e in reversed(log) if e["title"] == sc["title"])
+        if entry.get("en"):
+            print("Already on the English channel:", entry["en"]["url"])
+            return
+        s = next(s for s in plan["series"] if s["id"] == entry["series"])
+        if en := english_version(s, sc, topic, log, datetime.datetime.fromisoformat(entry["publish_at"])):
+            entry["en"] = en
+            log_path.write_text(json.dumps(log, ensure_ascii=False, indent=1))
+            print(json.dumps(en, ensure_ascii=False))
         return
     # scheduled runs go live at the fixed hour; a manual run publishes right away
     now = datetime.datetime.now(datetime.UTC)
@@ -1104,6 +1194,12 @@ def main():
         return
     print("script:", json.dumps({k: sc.get(k) for k in ("title", "sentences", "headlines", "broll")}, ensure_ascii=False))
     sc["photo"] = face_photo(topic)
+    english = bool(s.get("en")) and bool(os.environ.get("GOOGLE_REFRESH_TOKEN_EN") or os.environ.get("DRY_RUN") == "true")
+    if english:
+        try:  # now, while the good models answer; tried again at the end if this fails
+            sc["en"] = translate(s, sc, topic)
+        except Exception as e:
+            print("English script failed, trying again later:", e)
     ready = len(sc.get("own_clips") or {}) + bool(sc["photo"]) >= len(sc["sentences"])  # every scene already has its picture
     job = None if ready else ai_clips_start(sc, s.get("ai_style", "cinematic"))  # the GPU job runs on Kaggle while the voice is made here
     voice, spans, engine = build_voice(s, sc["sentences"])
@@ -1117,6 +1213,8 @@ def main():
     render(s, sc, ep, voice, spans, path)
     print("rendered", path, f"{len(voice) / SR:.1f}s")
     if not tok or os.environ.get("DRY_RUN") == "true":
+        if english:
+            english_version(s, sc, topic, log, now)
         print("Test run: nothing uploaded or logged.")
         return
     now = datetime.datetime.now(datetime.UTC)
@@ -1138,6 +1236,14 @@ def main():
     log_path.write_text(json.dumps(log, ensure_ascii=False, indent=1))
     (ROOT / "plan.json").write_text(json.dumps(plan, ensure_ascii=False, indent=2))
     print(json.dumps(entry, ensure_ascii=False))
+    if english and time.time() - started < 325 * 60:  # everything Portuguese is saved by now
+        try:
+            if en := english_version(s, sc, topic, log, slot or now):
+                entry["en"] = en
+                log_path.write_text(json.dumps(log, ensure_ascii=False, indent=1))
+                print(json.dumps(en, ensure_ascii=False))
+        except Exception as e:
+            print("ENGLISH VERSION FAILED, the Portuguese one is out:", e)
 
 
 if __name__ == "__main__":

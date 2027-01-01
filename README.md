@@ -36,3 +36,9 @@ As execuções da noite esperam pelos modelos bons do Gemini (nova tentativa a c
 ## Mudar coisas
 Séries, voz, cores, fila de temas e o teste de gancho em curso estão todos em `plan.json`. O agente atualiza este ficheiro em cada execução; tu também podes.
 Testes: `python test_make.py`. Teste local sem publicar: `python make.py` sem as variáveis Google cria só `out/*.mp4`.
+
+## Canal em inglês
+
+Com o segredo `GOOGLE_REFRESH_TOKEN_EN` (mesmo cliente OAuth e mesmos scopes do `GOOGLE_REFRESH_TOKEN`, mas a escolher o canal inglês na página da Google), cada episódio sai também em inglês no mesmo dia: português às 9h, inglês às 18h de Lisboa. Usa as mesmas imagens, um guião traduzido e a voz Kokoro (Apache 2.0, pode ser monetizada). Sem o segredo, só sai em português. Se a versão inglesa falhar, a portuguesa sai na mesma.
+
+`english_only` faz só a versão inglesa do episódio que está em `flow/`; com `dry_run`, guarda o MP4 sem publicar.

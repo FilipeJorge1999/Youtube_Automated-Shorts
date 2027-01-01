@@ -10,6 +10,7 @@ on:
     inputs:
       dry_run: { type: boolean, default: false, description: "Teste: não publicar, guardar o MP4 para ouvir" }
       series: { type: string, default: "", description: "Série a usar: e-se ou golpe (vazio = a que estiver em falta)" }
+      english_only: { type: boolean, default: false, description: "Só a versão inglesa do episódio que está em flow/" }
       stats_only: { type: boolean, default: false, description: "Só atualizar estatísticas (não publica)" }
       force_fallback: { type: boolean, default: false, description: "Teste: fingir que o Gemini está esgotado (plano B)" }
 permissions:
@@ -28,6 +29,7 @@ jobs:
       - run: pip install -r requirements.txt
       # free OmniVoice voice (CPU-only torch keeps the install small); its model and the Whisper diction check are cached between runs
       - run: pip install --extra-index-url https://download.pytorch.org/whl/cpu torch torchaudio omnivoice
+      - run: pip install kokoro soundfile || echo "English voice unavailable, Gemini will speak instead"  # never blocks the Portuguese video
       - uses: actions/cache@v4
         with: { path: ~/.cache/huggingface, key: omnivoice-whisper-v1 }
       - run: python make.py
@@ -37,6 +39,7 @@ jobs:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+          GOOGLE_REFRESH_TOKEN_EN: ${{ secrets.GOOGLE_REFRESH_TOKEN_EN }}  # English channel; without it only Portuguese goes out
           GOOGLE_DRIVE_TOKEN: ${{ secrets.GOOGLE_DRIVE_TOKEN }}
           DRIVE_INBOX_ID: ${{ vars.DRIVE_INBOX_ID }}
           MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}  # optional: free second LLM when Gemini is out
@@ -47,6 +50,7 @@ jobs:
           KAGGLE_USERNAME: ${{ vars.KAGGLE_USERNAME }}
           DRY_RUN: ${{ inputs.dry_run }}
           SERIES: ${{ inputs.series }}
+          ENGLISH_ONLY: ${{ inputs.english_only }}
           STATS_ONLY: ${{ inputs.stats_only }}
           FORCE_FALLBACK: ${{ inputs.force_fallback }}
       - if: ${{ inputs.dry_run }}

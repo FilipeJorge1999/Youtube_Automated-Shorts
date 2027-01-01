@@ -27,7 +27,25 @@
       "tts": "omnivoice",
       "omnivoice_ref": "voices/e-se.wav",
       "omnivoice_ref_text": "E se um asteroide caísse no meio do Atlântico? Em poucos minutos, uma onda gigante chegaria a Lisboa.",
-      "omnivoice_speed": 0.7
+      "omnivoice_speed": 0.7,
+      "en": {
+        "language": "en",
+        "tts": "kokoro",
+        "tts_fallback": [
+          "gemini"
+        ],
+        "kokoro_voice": "af_heart",
+        "kokoro_speed": 0.95,
+        "voice_style": "calmly and warmly, at a relaxed pace, in American English",
+        "brand": "WHAT IF...?",
+        "title_rule": "'What if ...? ' + 2 emojis + ' #shorts', at most 45 characters before #shorts.",
+        "hashtags": [
+          "#whatif",
+          "#space",
+          "#science"
+        ],
+        "description_footer": "Comment below 👇 Subscribe for EP. {next}!"
+      }
     },
     {
       "id": "golpe",
@@ -63,7 +81,25 @@
         "Começa pela parte mais inacreditável do golpe, dita como um facto simples.",
         "Começa dentro da cena, no momento de maior tensão, no presente.",
         "Começa com um número impressionante do golpe."
-      ]
+      ],
+      "en": {
+        "language": "en",
+        "tts": "kokoro",
+        "tts_fallback": [
+          "gemini"
+        ],
+        "kokoro_voice": "af_heart",
+        "kokoro_speed": 0.95,
+        "voice_style": "calmly and warmly, at a relaxed pace, in American English",
+        "brand": "THE CON",
+        "title_rule": "the con in 3-8 words, the most unbelievable part first + 1 emoji + ' #shorts', at most 50 characters before #shorts. E.g. 'He sold the Eiffel Tower 🗼 #shorts'. Never the person's name.",
+        "hashtags": [
+          "#truecrime",
+          "#history",
+          "#truestory"
+        ],
+        "description_footer": "Which con should we tell next? 👇 Subscribe for EP. {next}!"
+      }
     }
   ],
   "queue": {
