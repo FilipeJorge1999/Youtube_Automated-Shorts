@@ -416,14 +416,7 @@
    "commentCount": 0,
    "avg_view_pct": 36.4,
    "avg_view_s": 8,
-   "subs": 0,
-   "sources": {
-    "NO_LINK_OTHER": 0,
-    "YT_CHANNEL": 1,
-    "YT_SEARCH": 4,
-    "YT_OTHER_PAGE": 1,
-    "SHORTS": 171
-   }
+   "subs": 0
   },
   "ai_label": false,
   "upload_status": "processed"
@@ -450,8 +443,8 @@
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "avg_view_pct": 62.56,
-   "avg_view_s": 16,
+   "avg_view_pct": 60.760000000000005,
+   "avg_view_s": 15,
    "subs": 0,
    "sources": {
     "NO_LINK_OTHER": 0,
@@ -484,7 +477,7 @@
    "dislikeCount": 0,
    "favoriteCount": 0,
    "commentCount": 0,
-   "avg_view_pct": 45.42,
+   "avg_view_pct": 44.91,
    "avg_view_s": 12,
    "subs": 0,
    "sources": {
@@ -617,7 +610,7 @@
   "url": "https://youtube.com/shorts/e9u52fWiSKA",
   "drive_id": "1nU7JH2sw6egJKBUwkwUumPEQ0R11QKWR",
   "stats": {
-   "viewCount": 94,
+   "viewCount": 95,
    "likeCount": 5,
    "dislikeCount": 0,
    "favoriteCount": 0,
@@ -644,7 +637,7 @@
   "url": "https://youtube.com/shorts/DgGN9jSHXac",
   "drive_id": "1MkDN8fKlrATVB5ny2ajAARTWXccJP8cI",
   "stats": {
-   "viewCount": 96,
+   "viewCount": 98,
    "likeCount": 5,
    "dislikeCount": 0,
    "favoriteCount": 0,
@@ -669,6 +662,16 @@
   "youtube_id": "tyJjbyh5yCs",
   "privacy": "private",
   "url": "https://youtube.com/shorts/tyJjbyh5yCs",
-  "drive_id": "1qJYX-w5QD0x68MIy5Bbe_hzlb4TGnjxZ"
+  "drive_id": "1qJYX-w5QD0x68MIy5Bbe_hzlb4TGnjxZ",
+  "stats": {
+   "viewCount": 0,
+   "likeCount": 0,
+   "dislikeCount": 0,
+   "favoriteCount": 0,
+   "commentCount": 0,
+   "sources": {}
+  },
+  "ai_label": false,
+  "upload_status": "processed"
  }
 ]
