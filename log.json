@@ -572,10 +572,9 @@
    "subs": 0,
    "sources": {
     "NO_LINK_OTHER": 0,
-    "YT_CHANNEL": 2,
     "YT_SEARCH": 2,
     "YT_OTHER_PAGE": 1,
-    "SHORTS": 219
+    "SHORTS": 215
    }
   },
   "ai_label": false,
@@ -660,7 +659,7 @@
   "url": "https://youtube.com/shorts/tyJjbyh5yCs",
   "drive_id": "1qJYX-w5QD0x68MIy5Bbe_hzlb4TGnjxZ",
   "stats": {
-   "viewCount": 721,
+   "viewCount": 796,
    "likeCount": 11,
    "dislikeCount": 0,
    "favoriteCount": 0,
